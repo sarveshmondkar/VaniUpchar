@@ -1,0 +1,213 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ClipboardList, FileText, MessageSquareHeart, Mic2, Plus, Star, UserCog } from "lucide-react";
+import { casesApi } from "@/api/cases.api";
+import { feedbackApi } from "@/api/feedback.api";
+import { ratingsApi } from "@/api/ratings.api";
+import Loader from "@/components/common/Loader";
+import EmptyState from "@/components/common/EmptyState";
+import { RichText } from "@/components/common/Detail";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import PlansTable from "@/pages/plans/PlansTable";
+import SessionsTable from "@/pages/sessions/SessionsTable";
+import ReportsTable from "@/pages/reports/ReportsTable";
+import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
+import ReportFormDialog from "@/pages/reports/ReportFormDialog";
+import FeedbackFormDialog from "@/pages/feedback/FeedbackFormDialog";
+import RatingFormDialog from "@/pages/feedback/RatingFormDialog";
+import { REPORT_SESSION_THRESHOLD } from "@/constants/modules";
+import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils";
+
+function TabToolbar({ children }) {
+  return <div className="mb-3 flex flex-wrap justify-end gap-2">{children}</div>;
+}
+
+export function PlansTab({ caseRecord, isCaseTherapist }) {
+  const navigate = useNavigate();
+  const [page, setPage] = useState(1);
+  const open = ["ALLOCATED", "ACTIVE"].includes(caseRecord.status);
+  return (
+    <div>
+      {isCaseTherapist && open && (
+        <TabToolbar>
+          <Button onClick={() => navigate(`/plans/new?caseId=${caseRecord.id}`)}><Plus className="h-4 w-4" /> New plan</Button>
+        </TabToolbar>
+      )}
+      <PlansTable params={{ caseId: caseRecord.id, page }} showCase={false} onPageChange={setPage} />
+    </div>
+  );
+}
+
+export function SessionsTab({ caseRecord, isCaseTherapist }) {
+  const [page, setPage] = useState(1);
+  const [formOpen, setFormOpen] = useState(false);
+  return (
+    <div>
+      {isCaseTherapist && caseRecord.status === "ACTIVE" && (
+        <TabToolbar>
+          <Button onClick={() => setFormOpen(true)}><Plus className="h-4 w-4" /> Log session</Button>
+        </TabToolbar>
+      )}
+      <SessionsTable params={{ caseId: caseRecord.id, page, sortBy: "sessionNumber", sortDir: "desc" }} showCase={false} onPageChange={setPage} />
+      <SessionFormDialog open={formOpen} onOpenChange={setFormOpen} caseId={caseRecord.id} caseLabel={`${caseRecord.caseNumber} · ${caseRecord.patient?.name}`} />
+    </div>
+  );
+}
+
+export function ReportsTab({ caseRecord, isCaseTherapist }) {
+  const navigate = useNavigate();
+  const [page, setPage] = useState(1);
+  const [formOpen, setFormOpen] = useState(false);
+  return (
+    <div>
+      {isCaseTherapist && caseRecord.status === "ACTIVE" && (
+        <TabToolbar>
+          <Button disabled={!caseRecord.reportDue} title={caseRecord.reportDue ? undefined : `Available after ${REPORT_SESSION_THRESHOLD} completed sessions`} onClick={() => setFormOpen(true)}>
+            <Plus className="h-4 w-4" /> New progress report
+          </Button>
+        </TabToolbar>
+      )}
+      <ReportsTable params={{ caseId: caseRecord.id, page }} showCase={false} onPageChange={setPage} />
+      <ReportFormDialog open={formOpen} onOpenChange={setFormOpen} caseId={caseRecord.id} caseLabel={`${caseRecord.caseNumber} · ${caseRecord.patient?.name}`} onSaved={(r) => navigate(`/reports/${r.id}`)} />
+    </div>
+  );
+}
+
+export function FeedbackTab({ caseRecord, canReview }) {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const label = `${caseRecord.caseNumber} · ${caseRecord.patient?.name}`;
+
+  const { data: feedback, isLoading } = useQuery({ queryKey: ["feedback", { caseId: caseRecord.id }], queryFn: () => feedbackApi.list({ caseId: caseRecord.id, pageSize: 50 }) });
+  const { data: ratings } = useQuery({ queryKey: ["ratings", { caseId: caseRecord.id }], queryFn: () => ratingsApi.list({ caseId: caseRecord.id, pageSize: 5 }) });
+  const rating = ratings?.data?.find((r) => r.therapistId === caseRecord.therapistId);
+
+  return (
+    <div className="space-y-4">
+      {canReview && (
+        <TabToolbar>
+          <Button variant="outline" onClick={() => setRatingOpen(true)}><Star className="h-4 w-4" /> {rating ? "Update rating" : "Rate therapist"}</Button>
+          <Button onClick={() => setFeedbackOpen(true)}><Plus className="h-4 w-4" /> Give feedback</Button>
+        </TabToolbar>
+      )}
+
+      {rating ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Clinical rating · {rating.therapist?.name}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Planning {rating.planningScore} · Sessions {rating.sessionHandlingScore} · Documentation {rating.documentationScore} · Rapport {rating.patientRapportScore} · Professionalism {rating.professionalismScore}
+              </p>
+              {rating.remarks ? <p className="mt-1 text-sm">{rating.remarks}</p> : null}
+            </div>
+            <Badge variant="accent" className="text-base">{formatScore(rating.overallScore)} / 5</Badge>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isLoading ? (
+        <Loader />
+      ) : !feedback?.data?.length ? (
+        <EmptyState icon={MessageSquareHeart} title="No feedback yet" description="Supervisor remarks on plans, reports and sessions appear here." className="py-10" />
+      ) : (
+        feedback.data.map((f) => (
+          <Card key={f.id}>
+            <CardContent className="p-4">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">{f.supervisor?.name}</p>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{titleCase(f.entityType)}</Badge>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(f.createdAt)}</span>
+                </div>
+              </div>
+              <RichText>{f.comment}</RichText>
+            </CardContent>
+          </Card>
+        ))
+      )}
+
+      <FeedbackFormDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} caseId={caseRecord.id} caseLabel={label} />
+      <RatingFormDialog open={ratingOpen} onOpenChange={setRatingOpen} caseId={caseRecord.id} caseLabel={label} />
+    </div>
+  );
+}
+
+const TIMELINE_ICON = { PLAN: ClipboardList, SESSION: Mic2, REPORT: FileText, FEEDBACK: MessageSquareHeart };
+
+function timelineText(e) {
+  switch (e.type) {
+    case "PLAN":
+      return { title: `Therapy plan v${e.version}`, sub: titleCase(e.status), link: `/plans/${e.id}` };
+    case "SESSION":
+      return { title: `Session #${e.sessionNumber}`, sub: titleCase(e.status) };
+    case "REPORT":
+      return { title: `Progress report #${e.reportNumber} (sessions ${e.fromSession}–${e.toSession})`, sub: titleCase(e.status), link: `/reports/${e.id}` };
+    default:
+      return { title: `Feedback from ${e.supervisor?.name || "supervisor"}`, sub: e.comment };
+  }
+}
+
+export function TimelineTab({ caseId }) {
+  const { data, isLoading } = useQuery({ queryKey: ["case", caseId, "timeline"], queryFn: () => casesApi.timeline(caseId) });
+  if (isLoading) return <Loader />;
+  if (!data?.length) return <EmptyState title="Nothing here yet" description="Plans, sessions, reports and feedback appear in order as they happen." className="py-10" />;
+
+  return (
+    <ol className="relative ml-3 space-y-5 border-l-2 border-border pl-6">
+      {data.map((e) => {
+        const Icon = TIMELINE_ICON[e.type] || ClipboardList;
+        const t = timelineText(e);
+        return (
+          <li key={`${e.type}-${e.id}`} className="relative">
+            <span className="absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary/10 text-primary ring-2 ring-border">
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            <p className="text-sm font-semibold">
+              {t.link ? <Link to={t.link} className="text-primary hover:underline">{t.title}</Link> : t.title}
+            </p>
+            <p className="line-clamp-2 text-sm text-muted-foreground">{t.sub}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(e.at)}</p>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function AllocationsTab({ caseId }) {
+  const { data, isLoading } = useQuery({ queryKey: ["case", caseId, "allocations"], queryFn: () => casesApi.allocations(caseId) });
+  if (isLoading) return <Loader />;
+  if (!data?.length) return <EmptyState icon={UserCog} title="Not allocated yet" description="Allocation history appears once a coordinator assigns the case." className="py-10" />;
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Therapist</TableHead>
+          <TableHead>Supervisor</TableHead>
+          <TableHead>Allocated by</TableHead>
+          <TableHead>From</TableHead>
+          <TableHead>Until</TableHead>
+          <TableHead>Remarks</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {data.map((a) => (
+          <TableRow key={a.id}>
+            <TableCell className="font-medium">{a.therapist?.name}</TableCell>
+            <TableCell>{a.supervisor?.name}</TableCell>
+            <TableCell>{a.allocatedBy?.name}</TableCell>
+            <TableCell>{formatDateTime(a.allocatedAt)}</TableCell>
+            <TableCell>{a.releasedAt ? formatDateTime(a.releasedAt) : <Badge variant="success">Current</Badge>}</TableCell>
+            <TableCell className="max-w-xs text-muted-foreground">{a.remarks || "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

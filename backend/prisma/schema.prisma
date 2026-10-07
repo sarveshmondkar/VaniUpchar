@@ -1,0 +1,519 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// NOTE ON ENUMS (Prisma 7)
+// ============================================================
+// No enum blocks — every fixed value set is a plain String with a @default,
+// validated by Zod (see src/constants/statuses.js and the *.validation.js
+// files). Same convention as the ZoopLegal codebase.
+
+// ============================================================
+// TENANT / INSTITUTE (a rehabilitation institute)
+// ============================================================
+
+model Institute {
+  id    String  @id @default(uuid())
+  name  String
+  slug  String  @unique
+  email String?
+  phone String?
+
+  addressLine1 String?
+  city         String?
+  state        String?
+  postalCode   String?
+  country      String  @default("IN")
+
+  // Atomic counters for human-friendly numbers (PT-0001, CS-2026-0001).
+  patientSeq Int @default(0)
+  caseSeq    Int @default(0)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  users           User[]
+  roles           Role[]
+  patients        Patient[]
+  cases           Case[]
+  allocations     CaseAllocation[]
+  therapyPlans    TherapyPlan[]
+  therapySessions TherapySession[]
+  progressReports ProgressReport[]
+  feedbacks       SupervisorFeedback[]
+  ratings         ClinicalRating[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+
+  @@index([isActive])
+  @@map("institutes")
+}
+
+// ============================================================
+// RBAC — Roles & Permissions
+// ============================================================
+// System roles per institute: ADMIN, COORDINATOR, SUPERVISOR, THERAPIST.
+
+model Role {
+  id          String  @id @default(uuid())
+  instituteId String
+  name        String
+  code        String // ADMIN | COORDINATOR | SUPERVISOR | THERAPIST | CUSTOM
+  rank        Int     @default(100) // lower = more privileged
+  isSystem    Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute   Institute        @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  users       User[]
+  permissions RolePermission[]
+
+  @@unique([instituteId, code])
+  @@index([instituteId])
+  @@map("roles")
+}
+
+model RolePermission {
+  id        String  @id @default(uuid())
+  roleId    String
+  module    String
+  canView   Boolean @default(false)
+  canCreate Boolean @default(false)
+  canEdit   Boolean @default(false)
+  canDelete Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([roleId, module])
+  @@index([roleId])
+  @@map("role_permissions")
+}
+
+// ============================================================
+// USERS
+// ============================================================
+
+model User {
+  id          String @id @default(uuid())
+  instituteId String
+  roleId      String
+
+  name         String
+  email        String  @unique
+  password     String
+  phone        String?
+  avatarUrl    String?
+  employeeCode String? // staff / enrolment number
+  qualification String? // e.g. "B.ASLP Intern", "M.ASLP, RCI Reg."
+
+  isActive        Boolean   @default(true)
+  lastLogin       DateTime?
+  refreshTokenHash String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  role      Role      @relation(fields: [roleId], references: [id], onUpdate: NoAction)
+
+  patientsCreated     Patient[]            @relation("PatientCreatedBy")
+  casesAsTherapist    Case[]               @relation("CaseTherapist")
+  casesAsSupervisor   Case[]               @relation("CaseSupervisor")
+  casesCreated        Case[]               @relation("CaseCreatedBy")
+  allocAsTherapist    CaseAllocation[]     @relation("AllocTherapist")
+  allocAsSupervisor   CaseAllocation[]     @relation("AllocSupervisor")
+  allocMade           CaseAllocation[]     @relation("AllocBy")
+  plansCreated        TherapyPlan[]        @relation("PlanCreatedBy")
+  plansReviewed       TherapyPlan[]        @relation("PlanReviewedBy")
+  sessionsCreated     TherapySession[]     @relation("SessionCreatedBy")
+  reportsCreated      ProgressReport[]     @relation("ReportCreatedBy")
+  reportsReviewed     ProgressReport[]     @relation("ReportReviewedBy")
+  feedbackGiven       SupervisorFeedback[] @relation("FeedbackSupervisor")
+  feedbackReceived    SupervisorFeedback[] @relation("FeedbackTherapist")
+  ratingsGiven        ClinicalRating[]     @relation("RatingSupervisor")
+  ratingsReceived     ClinicalRating[]     @relation("RatingTherapist")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  @@index([instituteId])
+  @@index([roleId])
+  @@map("users")
+}
+
+// ============================================================
+// PATIENTS
+// ============================================================
+
+model Patient {
+  id          String @id @default(uuid())
+  instituteId String
+  patientCode String // PT-0001
+
+  name              String
+  dateOfBirth       DateTime?
+  gender            String? // MALE | FEMALE | OTHER
+  phone             String?
+  guardianName      String?
+  guardianPhone     String?
+  addressLine       String?
+  city              String?
+  preferredLanguage String?
+  referredBy        String?
+  notes             String? @db.Text
+
+  isActive    Boolean @default(true)
+  createdById String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  createdBy User?     @relation("PatientCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cases     Case[]
+
+  @@unique([instituteId, patientCode])
+  @@index([instituteId])
+  @@map("patients")
+}
+
+// ============================================================
+// CASES — one therapy case per patient episode
+// ============================================================
+// Lifecycle: REGISTERED -> ALLOCATED -> ACTIVE -> IMPROVED | DISCONTINUED
+
+model Case {
+  id          String @id @default(uuid())
+  instituteId String
+  patientId   String
+  caseNumber  String // CS-2026-0001
+
+  chiefComplaint String  @db.Text
+  diagnosis      String? @db.Text
+  caseType       String? // ARTICULATION, FLUENCY, LANGUAGE, ...
+  priority       String  @default("MEDIUM")
+  status         String  @default("REGISTERED")
+
+  therapistId  String?
+  supervisorId String?
+  allocatedAt  DateTime?
+
+  // Progress-report trigger: a report is due once
+  // sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD (10).
+  sessionsCompleted       Int       @default(0)
+  sessionsSinceLastReport Int       @default(0)
+  lastReportAt            DateTime?
+
+  closedAt      DateTime?
+  closureReason String?   @db.Text
+
+  createdById String?
+  updatedById String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  patient    Patient   @relation(fields: [patientId], references: [id], onUpdate: NoAction)
+  therapist  User?     @relation("CaseTherapist", fields: [therapistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  supervisor User?     @relation("CaseSupervisor", fields: [supervisorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy  User?     @relation("CaseCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  allocations CaseAllocation[]
+  plans       TherapyPlan[]
+  sessions    TherapySession[]
+  reports     ProgressReport[]
+  feedbacks   SupervisorFeedback[]
+  ratings     ClinicalRating[]
+
+  @@unique([instituteId, caseNumber])
+  @@index([instituteId, status])
+  @@index([therapistId])
+  @@index([supervisorId])
+  @@index([patientId])
+  @@map("cases")
+}
+
+// History of who a case was allocated to (supports re-allocation).
+model CaseAllocation {
+  id           String @id @default(uuid())
+  instituteId  String
+  caseId       String
+  therapistId  String
+  supervisorId String
+  allocatedById String
+
+  allocatedAt DateTime  @default(now())
+  releasedAt  DateTime? // set when the case is re-allocated or closed
+  remarks     String?   @db.Text
+
+  institute   Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case        Case      @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  therapist   User      @relation("AllocTherapist", fields: [therapistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  supervisor  User      @relation("AllocSupervisor", fields: [supervisorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  allocatedBy User      @relation("AllocBy", fields: [allocatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId])
+  @@index([instituteId])
+  @@map("case_allocations")
+}
+
+// ============================================================
+// THERAPY PLAN — goals + activities, reviewed by the supervisor
+// ============================================================
+
+model TherapyPlan {
+  id          String @id @default(uuid())
+  instituteId String
+  caseId      String
+  version     Int    @default(1)
+
+  title   String?
+  summary String? @db.Text
+  status  String  @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | CHANGES_REQUESTED
+
+  createdById String
+  submittedAt DateTime?
+
+  reviewedById      String?
+  reviewedAt        DateTime?
+  supervisorRemarks String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute  Institute     @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case       Case          @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  createdBy  User          @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviewedBy User?         @relation("PlanReviewedBy", fields: [reviewedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  goals      TherapyGoal[]
+  sessions   TherapySession[]
+
+  @@unique([caseId, version])
+  @@index([caseId])
+  @@index([instituteId, status])
+  @@map("therapy_plans")
+}
+
+model TherapyGoal {
+  id          String    @id @default(uuid())
+  planId      String
+  goalType    String    @default("SHORT_TERM") // SHORT_TERM | LONG_TERM
+  description String    @db.Text
+  targetDate  DateTime?
+  order       Int       @default(0)
+
+  plan       TherapyPlan       @relation(fields: [planId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  activities TherapyActivity[]
+
+  @@index([planId])
+  @@map("therapy_goals")
+}
+
+model TherapyActivity {
+  id          String  @id @default(uuid())
+  goalId      String
+  title       String
+  description String? @db.Text
+  frequency   String? // e.g. "3x/week"
+  order       Int     @default(0)
+
+  goal TherapyGoal @relation(fields: [goalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([goalId])
+  @@map("therapy_activities")
+}
+
+// ============================================================
+// THERAPY SESSIONS
+// ============================================================
+
+model TherapySession {
+  id            String   @id @default(uuid())
+  instituteId   String
+  caseId        String
+  planId        String
+  sessionNumber Int // running number within the case
+
+  sessionDate     DateTime
+  durationMinutes Int?
+  status          String   @default("COMPLETED") // COMPLETED | CANCELLED | MISSED
+
+  activitiesDone String  @db.Text
+  observations   String? @db.Text
+  patientResponse String? @db.Text
+  homeAssignment String? @db.Text
+
+  createdById String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  institute Institute   @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case      Case        @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  plan      TherapyPlan @relation(fields: [planId], references: [id], onUpdate: NoAction)
+  createdBy User        @relation("SessionCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([caseId, sessionNumber])
+  @@index([caseId])
+  @@index([instituteId])
+  @@map("therapy_sessions")
+}
+
+// ============================================================
+// PROGRESS REPORTS — written after at least 10 sessions
+// ============================================================
+
+model ProgressReport {
+  id           String @id @default(uuid())
+  instituteId  String
+  caseId       String
+  reportNumber Int
+  fromSession  Int
+  toSession    Int
+
+  summary        String  @db.Text
+  goalsProgress  String? @db.Text
+  recommendation String? // CONTINUE | MODIFY_PLAN | DISCHARGE | REFER
+  status         String  @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | RETURNED
+
+  createdById String
+  submittedAt DateTime?
+
+  reviewedById      String?
+  reviewedAt        DateTime?
+  supervisorRemarks String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case       Case      @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  createdBy  User      @relation("ReportCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviewedBy User?     @relation("ReportReviewedBy", fields: [reviewedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([caseId, reportNumber])
+  @@index([caseId])
+  @@index([instituteId, status])
+  @@map("progress_reports")
+}
+
+// ============================================================
+// SUPERVISOR FEEDBACK + CLINICAL RATING
+// ============================================================
+
+model SupervisorFeedback {
+  id           String  @id @default(uuid())
+  instituteId  String
+  caseId       String
+  therapistId  String
+  supervisorId String
+  entityType   String // PLAN | REPORT | SESSION | GENERAL
+  entityId     String?
+  comment      String  @db.Text
+
+  createdAt DateTime @default(now())
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case       Case      @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  therapist  User      @relation("FeedbackTherapist", fields: [therapistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  supervisor User      @relation("FeedbackSupervisor", fields: [supervisorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId])
+  @@index([therapistId])
+  @@map("supervisor_feedback")
+}
+
+// Supervisor's overall rating of a therapist's handling of a case (1-5 scale).
+model ClinicalRating {
+  id           String @id @default(uuid())
+  instituteId  String
+  caseId       String
+  therapistId  String
+  supervisorId String
+
+  planningScore       Int
+  sessionHandlingScore Int
+  documentationScore  Int
+  patientRapportScore Int
+  professionalismScore Int
+  overallScore        Float
+  remarks             String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case       Case      @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  therapist  User      @relation("RatingTherapist", fields: [therapistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  supervisor User      @relation("RatingSupervisor", fields: [supervisorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([caseId, therapistId])
+  @@index([therapistId])
+  @@map("clinical_ratings")
+}
+
+// ============================================================
+// NOTIFICATIONS + AUDIT
+// ============================================================
+
+model Notification {
+  id          String    @id @default(uuid())
+  instituteId String
+  userId      String
+  type        String
+  title       String
+  message     String?   @db.Text
+  link        String?
+  isRead      Boolean   @default(false)
+  readAt      DateTime?
+
+  createdAt DateTime @default(now())
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  user      User      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, isRead])
+  @@index([instituteId])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String  @id @default(uuid())
+  instituteId String
+  userId      String?
+  action      String // CREATE | UPDATE | DELETE | LOGIN | ...
+  module      String
+  entityType  String?
+  entityId    String?
+
+  oldValuesJson String? @db.Text
+  newValuesJson String? @db.Text
+  ipAddress     String?
+  userAgent     String?
+
+  createdAt DateTime @default(now())
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([instituteId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}

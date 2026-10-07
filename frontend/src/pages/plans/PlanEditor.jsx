@@ -1,0 +1,199 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { plansApi } from "@/api/plans.api";
+import { casesApi } from "@/api/cases.api";
+import { extractErrorMessage } from "@/lib/apiClient";
+import PageHeader from "@/components/common/PageHeader";
+import Loader from "@/components/common/Loader";
+import CasePicker from "@/components/common/CasePicker";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cleanPayload, titleCase, toDateInputValue } from "@/lib/utils";
+
+const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
+const newActivity = () => ({ title: "", description: "", frequency: "" });
+const newGoal = () => ({ goalType: "SHORT_TERM", description: "", targetDate: "", activities: [newActivity()] });
+
+// Shared by /plans/new?caseId=… and /plans/:id/edit.
+export default function PlanEditor() {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const isEdit = !!id;
+
+  const [caseId, setCaseId] = useState(searchParams.get("caseId") || "");
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [goals, setGoals] = useState([newGoal()]);
+
+  const { data: existing, isLoading } = useQuery({ queryKey: ["plan", id], queryFn: () => plansApi.get(id), enabled: isEdit });
+  const { data: caseRecord } = useQuery({ queryKey: ["case", caseId], queryFn: () => casesApi.get(caseId), enabled: !!caseId && !isEdit });
+
+  useEffect(() => {
+    if (!existing) return;
+    setCaseId(existing.caseId);
+    setTitle(existing.title || "");
+    setSummary(existing.summary || "");
+    setGoals(
+      existing.goals.map((g) => ({
+        goalType: g.goalType,
+        description: g.description,
+        targetDate: toDateInputValue(g.targetDate),
+        activities: g.activities.map((a) => ({ title: a.title, description: a.description || "", frequency: a.frequency || "" })),
+      }))
+    );
+  }, [existing]);
+
+  const updateGoal = (gi, patch) => setGoals((gs) => gs.map((g, i) => (i === gi ? { ...g, ...patch } : g)));
+  const updateActivity = (gi, ai, patch) =>
+    setGoals((gs) => gs.map((g, i) => (i === gi ? { ...g, activities: g.activities.map((a, j) => (j === ai ? { ...a, ...patch } : a)) } : g)));
+
+  const buildGoals = () => goals.map((g) => ({ ...cleanPayload({ ...g, activities: undefined }), activities: g.activities.map((a) => cleanPayload(a)) }));
+
+  const refresh = () => ["plans", "plan", "cases", "case", "dashboard"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+
+  const saveMutation = useMutation({
+    mutationFn: async ({ submit }) => {
+      const base = { ...(title.trim() ? { title: title.trim() } : {}), ...(summary.trim() ? { summary: summary.trim() } : {}), goals: buildGoals() };
+      const saved = isEdit ? await plansApi.update(id, base) : await plansApi.create({ caseId, ...base });
+      if (submit) {
+        try {
+          await plansApi.submit(saved.id);
+        } catch (err) {
+          err.savedPlanId = saved.id; // the draft exists — don't lose it
+          throw err;
+        }
+      }
+      return { saved, submit };
+    },
+    onSuccess: ({ saved, submit }) => {
+      toast.success(submit ? "Plan submitted for supervisor review" : "Plan saved as draft");
+      refresh();
+      navigate(`/plans/${saved.id}`, { replace: true });
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err));
+      if (err.savedPlanId) {
+        refresh();
+        navigate(`/plans/${err.savedPlanId}`, { replace: true });
+      }
+    },
+  });
+
+  function handleSubmit(e, submit) {
+    e.preventDefault();
+    if (!caseId) return toast.error("Please select a case");
+    saveMutation.mutate({ submit });
+  }
+
+  if (isEdit && isLoading) return <Loader />;
+
+  return (
+    <form className="max-w-4xl" onSubmit={(e) => handleSubmit(e, false)}>
+      <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
+        <ArrowLeft className="h-4 w-4" /> Back
+      </Button>
+      <PageHeader title={isEdit ? `Edit plan v${existing?.version ?? ""}` : "New therapy plan"} description="Define goals and the activities that will be used to reach them." />
+
+      <Card className="mb-4">
+        <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Case *</Label>
+            <CasePicker
+              value={caseId}
+              label={isEdit ? existing?.case?.caseNumber : caseRecord ? `${caseRecord.caseNumber} · ${caseRecord.patient?.name}` : ""}
+              status="ALLOCATED,ACTIVE"
+              disabled={isEdit || !!searchParams.get("caseId")}
+              onSelect={(c) => setCaseId(c?.id || "")}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="title">Plan title</Label>
+            <Input id="title" maxLength={200} placeholder="e.g. Articulation therapy — /r/ and /s/ sounds" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="summary">Summary</Label>
+            <Textarea id="summary" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Baseline findings and overall approach" />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-4">
+        {goals.map((goal, gi) => (
+          <Card key={gi}>
+            <CardHeader className="flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base">Goal {gi + 1}</CardTitle>
+              {goals.length > 1 && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setGoals((gs) => gs.filter((_, i) => i !== gi))}>
+                  <Trash2 className="h-4 w-4 text-destructive" /> Remove goal
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label>Type</Label>
+                  <Select value={goal.goalType} onValueChange={(v) => updateGoal(gi, { goalType: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {GOAL_TYPES.map((t) => (<SelectItem key={t} value={t}>{titleCase(t)}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Target date</Label>
+                  <Input type="date" value={goal.targetDate} onChange={(e) => updateGoal(gi, { targetDate: e.target.value })} />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Goal description *</Label>
+                <Textarea required minLength={3} rows={2} value={goal.description} onChange={(e) => updateGoal(gi, { description: e.target.value })} placeholder="What should the patient be able to do?" />
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Activities</p>
+                {goal.activities.map((a, ai) => (
+                  <div key={ai} className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-6">
+                    <Input required minLength={2} className="sm:col-span-3" placeholder="Activity title *" value={a.title} onChange={(e) => updateActivity(gi, ai, { title: e.target.value })} />
+                    <Input className="sm:col-span-2" placeholder="Frequency (e.g. 3x/week)" value={a.frequency} onChange={(e) => updateActivity(gi, ai, { frequency: e.target.value })} />
+                    <div className="flex justify-end">
+                      {goal.activities.length > 1 && (
+                        <Button type="button" variant="ghost" size="icon" onClick={() => updateGoal(gi, { activities: goal.activities.filter((_, j) => j !== ai) })}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      )}
+                    </div>
+                    <Textarea rows={2} className="sm:col-span-6" placeholder="How the activity is carried out (optional)" value={a.description} onChange={(e) => updateActivity(gi, ai, { description: e.target.value })} />
+                  </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={() => updateGoal(gi, { activities: [...goal.activities, newActivity()] })}>
+                  <Plus className="h-4 w-4" /> Add activity
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <Button type="button" variant="outline" onClick={() => setGoals((gs) => [...gs, newGoal()])}>
+          <Plus className="h-4 w-4" /> Add goal
+        </Button>
+        <div className="flex gap-2">
+          <Button type="submit" variant="outline" disabled={saveMutation.isPending}>Save draft</Button>
+          <Button type="button" disabled={saveMutation.isPending} onClick={(e) => e.currentTarget.form.reportValidity() && handleSubmit(e, true)}>
+            Save &amp; submit for review
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}

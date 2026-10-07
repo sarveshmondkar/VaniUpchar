@@ -1,0 +1,43 @@
+// Fixed value sets. Status
+// columns are plain strings and these lists are enforced by Zod in
+// src/modules/*/*.validation.js.
+
+export const CASE_STATUS = {
+  REGISTERED: "REGISTERED", // case created, not yet allocated
+  ALLOCATED: "ALLOCATED", // therapist + supervisor assigned
+  ACTIVE: "ACTIVE", // therapy plan approved, sessions running
+  IMPROVED: "IMPROVED", // closed — case completely improved
+  DISCONTINUED: "DISCONTINUED", // closed — discontinued for some reason
+};
+export const CASE_STATUS_LIST = Object.values(CASE_STATUS);
+export const CLOSED_CASE_STATUSES = [CASE_STATUS.IMPROVED, CASE_STATUS.DISCONTINUED];
+
+export const CASE_TYPES = ["ARTICULATION", "FLUENCY", "LANGUAGE", "VOICE", "HEARING", "APHASIA", "AUTISM_SPEECH", "OTHER"];
+export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
+export const GENDERS = ["MALE", "FEMALE", "OTHER"];
+
+// Therapy plan + progress report review workflow.
+export const PLAN_STATUS = {
+  DRAFT: "DRAFT",
+  SUBMITTED: "SUBMITTED",
+  APPROVED: "APPROVED",
+  CHANGES_REQUESTED: "CHANGES_REQUESTED",
+};
+export const REPORT_STATUS = {
+  DRAFT: "DRAFT",
+  SUBMITTED: "SUBMITTED",
+  APPROVED: "APPROVED",
+  RETURNED: "RETURNED",
+};
+
+// A progress report becomes due after this many sessions since the last one.
+export const REPORT_SESSION_THRESHOLD = 10;
+
+export const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
+export const SESSION_STATUS = ["COMPLETED", "CANCELLED", "MISSED"];
+export const REPORT_RECOMMENDATIONS = ["CONTINUE", "MODIFY_PLAN", "DISCHARGE", "REFER"];
+export const FEEDBACK_ENTITY_TYPES = ["PLAN", "REPORT", "SESSION", "GENERAL"];
+
+// A therapist can have only one plan / report "in flight" at a time.
+export const OPEN_PLAN_STATUSES = [PLAN_STATUS.DRAFT, PLAN_STATUS.SUBMITTED, PLAN_STATUS.CHANGES_REQUESTED];
+export const OPEN_REPORT_STATUSES = [REPORT_STATUS.DRAFT, REPORT_STATUS.SUBMITTED, REPORT_STATUS.RETURNED];

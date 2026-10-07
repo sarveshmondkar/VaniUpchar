@@ -1,0 +1,285 @@
+import prisma from "../../config/prisma.js";
+import { ApiError } from "../../utils/ApiError.js";
+import { getPagination, getSorting, excludeSoftDeleted } from "../../utils/queryHelpers.js";
+import { recordAudit } from "../../utils/auditLogger.js";
+import { notifyCaseAllocated, notifyCaseClosed } from "../../utils/notify.js";
+import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
+import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
+import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD } from "../../constants/statuses.js";
+
+// True when an active case has enough sessions for the next progress report.
+const withReportDue = (c) => ({
+  ...c,
+  reportDue: c.status === CASE_STATUS.ACTIVE && c.sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD,
+});
+
+const CASE_LIST_INCLUDE = {
+  patient: { select: { id: true, name: true, patientCode: true, gender: true, dateOfBirth: true } },
+  therapist: { select: { id: true, name: true } },
+  supervisor: { select: { id: true, name: true } },
+};
+
+export async function listCases(instituteId, user, query) {
+  const { page, pageSize, skip, take } = getPagination(query);
+  const orderBy = getSorting(query, ["caseNumber", "createdAt", "allocatedAt", "status", "priority"]);
+
+  let statusFilter = {};
+  if (query.status) {
+    const statuses = query.status.split(",").map((s) => s.trim().toUpperCase());
+    statusFilter = statuses.length === 1 ? { status: statuses[0] } : { status: { in: statuses } };
+  }
+
+  const where = excludeSoftDeleted({
+    instituteId,
+    ...scopeForUser(user),
+    ...statusFilter,
+    ...(query.patientId ? { patientId: query.patientId } : {}),
+    ...(query.therapistId ? { therapistId: query.therapistId } : {}),
+    ...(query.supervisorId ? { supervisorId: query.supervisorId } : {}),
+    ...(query.caseType ? { caseType: query.caseType } : {}),
+    ...(query.priority ? { priority: query.priority } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { caseNumber: { contains: query.search, mode: "insensitive" } },
+            { patient: { name: { contains: query.search, mode: "insensitive" } } },
+            { patient: { patientCode: { contains: query.search, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  });
+
+  const [items, totalItems] = await Promise.all([
+    prisma.case.findMany({ where, orderBy, skip, take, include: CASE_LIST_INCLUDE }),
+    prisma.case.count({ where }),
+  ]);
+
+  return { items: items.map(withReportDue), page, pageSize, totalItems };
+}
+
+export async function getCase(instituteId, user, id) {
+  const caseRecord = await prisma.case.findFirst({
+    where: { id, instituteId, deletedAt: null, ...scopeForUser(user) },
+    include: {
+      patient: true,
+      therapist: { select: { id: true, name: true, email: true, qualification: true } },
+      supervisor: { select: { id: true, name: true, email: true, qualification: true } },
+      _count: { select: { plans: true, sessions: true, reports: true } },
+    },
+  });
+  if (!caseRecord) throw ApiError.notFound("Case not found");
+  return withReportDue(caseRecord);
+}
+
+export async function createCase(instituteId, actingUser, payload) {
+  const patient = await prisma.patient.findFirst({ where: { id: payload.patientId, instituteId, deletedAt: null } });
+  if (!patient) throw ApiError.badRequest("Invalid patientId for this institute");
+
+  const created = await prisma.$transaction(async (tx) => {
+    const { caseSeq } = await tx.institute.update({
+      where: { id: instituteId },
+      data: { caseSeq: { increment: 1 } },
+      select: { caseSeq: true },
+    });
+    const caseNumber = `CS-${new Date().getFullYear()}-${String(caseSeq).padStart(4, "0")}`;
+
+    return tx.case.create({
+      data: { instituteId, caseNumber, createdById: actingUser.id, ...payload },
+    });
+  });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "CREATE",
+    module: "cases",
+    entityType: "Case",
+    entityId: created.id,
+    newValues: payload,
+  });
+
+  return created;
+}
+
+export async function updateCase(instituteId, actingUser, id, payload) {
+  const existing = await findScopedCase(instituteId, actingUser, id);
+  if (CLOSED_CASE_STATUSES.includes(existing.status)) throw ApiError.conflict("Closed cases cannot be edited");
+
+  const updated = await prisma.case.update({ where: { id }, data: { ...payload, updatedById: actingUser.id } });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "UPDATE",
+    module: "cases",
+    entityType: "Case",
+    entityId: id,
+    oldValues: existing,
+    newValues: payload,
+  });
+
+  return updated;
+}
+
+export async function deleteCase(instituteId, actingUser, id) {
+  const existing = await prisma.case.findFirst({ where: { id, instituteId, deletedAt: null } });
+  if (!existing) throw ApiError.notFound("Case not found");
+  if (existing.sessionsCompleted > 0) throw ApiError.conflict("A case with logged sessions cannot be deleted");
+
+  await prisma.case.update({ where: { id }, data: { deletedAt: new Date() } });
+  await recordAudit({ instituteId, userId: actingUser.id, action: "DELETE", module: "cases", entityType: "Case", entityId: id });
+}
+
+// First allocation and any later re-allocation both go through here.
+export async function allocateCase(instituteId, actingUser, id, { therapistId, supervisorId, remarks }) {
+  const existing = await prisma.case.findFirst({ where: { id, instituteId, deletedAt: null } });
+  if (!existing) throw ApiError.notFound("Case not found");
+  if (CLOSED_CASE_STATUSES.includes(existing.status)) throw ApiError.conflict("Closed cases cannot be allocated");
+  if (existing.therapistId === therapistId && existing.supervisorId === supervisorId) {
+    throw ApiError.conflict("Case is already allocated to this therapist and supervisor");
+  }
+
+  const [therapist, supervisor] = await Promise.all([
+    prisma.user.findFirst({
+      where: { id: therapistId, instituteId, isActive: true, deletedAt: null, role: { code: THERAPIST_ROLE_CODE } },
+      select: { id: true, name: true },
+    }),
+    prisma.user.findFirst({
+      where: { id: supervisorId, instituteId, isActive: true, deletedAt: null, role: { code: SUPERVISOR_ROLE_CODE } },
+      select: { id: true, name: true },
+    }),
+  ]);
+  if (!therapist) throw ApiError.badRequest("therapistId must be an active user with the Therapist role");
+  if (!supervisor) throw ApiError.badRequest("supervisorId must be an active user with the Supervisor role");
+
+  const now = new Date();
+  const updated = await prisma.$transaction(async (tx) => {
+    // Close the previous allocation (re-allocation) before opening a new one.
+    await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
+
+    await tx.caseAllocation.create({
+      data: {
+        instituteId,
+        caseId: id,
+        therapistId,
+        supervisorId,
+        allocatedById: actingUser.id,
+        allocatedAt: now,
+        remarks,
+      },
+    });
+
+    return tx.case.update({
+      where: { id },
+      data: {
+        therapistId,
+        supervisorId,
+        allocatedAt: now,
+        status: existing.status === CASE_STATUS.REGISTERED ? CASE_STATUS.ALLOCATED : existing.status,
+        updatedById: actingUser.id,
+      },
+      include: CASE_LIST_INCLUDE,
+    });
+  });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "ALLOCATE",
+    module: "cases",
+    entityType: "Case",
+    entityId: id,
+    oldValues: { therapistId: existing.therapistId, supervisorId: existing.supervisorId },
+    newValues: { therapistId, supervisorId, remarks },
+  });
+
+  await notifyCaseAllocated({
+    instituteId,
+    therapist,
+    supervisor,
+    caseRecord: updated,
+    patientName: updated.patient?.name,
+  });
+
+  return updated;
+}
+
+// A case stays open until it has completely improved or is discontinued.
+export async function closeCase(instituteId, actingUser, id, { status, reason }) {
+  const existing = await findScopedCase(instituteId, actingUser, id);
+
+  if (CLOSED_CASE_STATUSES.includes(existing.status)) throw ApiError.conflict("Case is already closed");
+  if (status === CASE_STATUS.IMPROVED && existing.status !== CASE_STATUS.ACTIVE) {
+    throw ApiError.badRequest("Only an active case (with an approved therapy plan) can be marked as improved");
+  }
+
+  const now = new Date();
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
+    return tx.case.update({
+      where: { id },
+      data: { status, closedAt: now, closureReason: reason ?? null, updatedById: actingUser.id },
+    });
+  });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "UPDATE",
+    module: "cases",
+    entityType: "Case",
+    entityId: id,
+    oldValues: { status: existing.status },
+    newValues: { status, reason },
+  });
+
+  const recipients = [existing.therapistId, existing.supervisorId].filter((uid) => uid && uid !== actingUser.id);
+  await notifyCaseClosed({ instituteId, userIds: recipients, caseRecord: updated, status });
+
+  return updated;
+}
+
+export async function listAllocations(instituteId, user, caseId) {
+  await findScopedCase(instituteId, user, caseId);
+  return prisma.caseAllocation.findMany({
+    where: { caseId, instituteId },
+    orderBy: { allocatedAt: "desc" },
+    include: {
+      therapist: { select: { id: true, name: true } },
+      supervisor: { select: { id: true, name: true } },
+      allocatedBy: { select: { id: true, name: true } },
+    },
+  });
+}
+
+// Chronological case file: plans, sessions, reports and supervisor feedback.
+export async function getTimeline(instituteId, user, caseId) {
+  await findScopedCase(instituteId, user, caseId);
+
+  const [plans, sessions, reports, feedback] = await Promise.all([
+    prisma.therapyPlan.findMany({
+      where: { caseId, instituteId },
+      select: { id: true, version: true, status: true, createdAt: true, submittedAt: true, reviewedAt: true },
+    }),
+    prisma.therapySession.findMany({
+      where: { caseId, instituteId, deletedAt: null },
+      select: { id: true, sessionNumber: true, sessionDate: true, status: true, createdAt: true },
+    }),
+    prisma.progressReport.findMany({
+      where: { caseId, instituteId },
+      select: { id: true, reportNumber: true, fromSession: true, toSession: true, status: true, createdAt: true, reviewedAt: true },
+    }),
+    prisma.supervisorFeedback.findMany({
+      where: { caseId, instituteId },
+      select: { id: true, entityType: true, entityId: true, comment: true, createdAt: true, supervisor: { select: { id: true, name: true } } },
+    }),
+  ]);
+
+  const events = [
+    ...plans.map((p) => ({ type: "PLAN", at: p.createdAt, ...p })),
+    ...sessions.map((s) => ({ type: "SESSION", at: s.sessionDate, ...s })),
+    ...reports.map((r) => ({ type: "REPORT", at: r.createdAt, ...r })),
+    ...feedback.map((f) => ({ type: "FEEDBACK", at: f.createdAt, ...f })),
+  ];
+  return events.sort((a, b) => new Date(b.at) - new Date(a.at));
+}

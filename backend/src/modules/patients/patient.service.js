@@ -1,0 +1,105 @@
+import prisma from "../../config/prisma.js";
+import { ApiError } from "../../utils/ApiError.js";
+import { getPagination, getSorting, buildSearchWhere, excludeSoftDeleted } from "../../utils/queryHelpers.js";
+import { recordAudit } from "../../utils/auditLogger.js";
+import { CLOSED_CASE_STATUSES } from "../../constants/statuses.js";
+
+export async function listPatients(instituteId, query) {
+  const { page, pageSize, skip, take } = getPagination(query);
+  const orderBy = getSorting(query, ["name", "patientCode", "createdAt"]);
+
+  const where = excludeSoftDeleted({
+    instituteId,
+    ...(query.gender ? { gender: query.gender } : {}),
+    ...buildSearchWhere(query.search, ["name", "patientCode", "phone", "guardianName"]),
+  });
+
+  const [items, totalItems] = await Promise.all([
+    prisma.patient.findMany({
+      where,
+      orderBy,
+      skip,
+      take,
+      include: { _count: { select: { cases: true } } },
+    }),
+    prisma.patient.count({ where }),
+  ]);
+
+  return { items, page, pageSize, totalItems };
+}
+
+export async function getPatient(instituteId, id) {
+  const patient = await prisma.patient.findFirst({
+    where: { id, instituteId, deletedAt: null },
+    include: {
+      cases: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, caseNumber: true, status: true, caseType: true, createdAt: true },
+      },
+    },
+  });
+  if (!patient) throw ApiError.notFound("Patient not found");
+  return patient;
+}
+
+export async function createPatient(instituteId, actingUser, payload) {
+  const created = await prisma.$transaction(async (tx) => {
+    // Atomic per-institute counter — safe under concurrent registrations.
+    const { patientSeq } = await tx.institute.update({
+      where: { id: instituteId },
+      data: { patientSeq: { increment: 1 } },
+      select: { patientSeq: true },
+    });
+    const patientCode = `PT-${String(patientSeq).padStart(4, "0")}`;
+
+    return tx.patient.create({
+      data: { instituteId, patientCode, createdById: actingUser.id, ...payload },
+    });
+  });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "CREATE",
+    module: "patients",
+    entityType: "Patient",
+    entityId: created.id,
+    newValues: payload,
+  });
+
+  return created;
+}
+
+export async function updatePatient(instituteId, actingUser, id, payload) {
+  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null } });
+  if (!existing) throw ApiError.notFound("Patient not found");
+
+  const updated = await prisma.patient.update({ where: { id }, data: payload });
+
+  await recordAudit({
+    instituteId,
+    userId: actingUser.id,
+    action: "UPDATE",
+    module: "patients",
+    entityType: "Patient",
+    entityId: id,
+    oldValues: existing,
+    newValues: payload,
+  });
+
+  return updated;
+}
+
+export async function deletePatient(instituteId, actingUser, id) {
+  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null } });
+  if (!existing) throw ApiError.notFound("Patient not found");
+
+  const openCases = await prisma.case.count({
+    where: { patientId: id, deletedAt: null, status: { notIn: CLOSED_CASE_STATUSES } },
+  });
+  if (openCases > 0) throw ApiError.conflict("Patient has open cases and cannot be deleted");
+
+  await prisma.patient.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } });
+  await recordAudit({ instituteId, userId: actingUser.id, action: "DELETE", module: "patients", entityType: "Patient", entityId: id });
+}

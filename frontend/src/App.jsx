@@ -1,0 +1,88 @@
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
+import { queryClient } from "@/lib/queryClient";
+import { AuthProvider } from "@/context/AuthContext";
+import { MODULES } from "@/constants/modules";
+
+import AuthLayout from "@/components/layout/AuthLayout";
+import AppLayout from "@/components/layout/AppLayout";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
+import PermissionGuard from "@/components/layout/PermissionGuard";
+
+import Login from "@/pages/auth/Login";
+import Register from "@/pages/auth/Register";
+import Dashboard from "@/pages/dashboard/Dashboard";
+import PatientsList from "@/pages/patients/PatientsList";
+import PatientDetail from "@/pages/patients/PatientDetail";
+import CasesList from "@/pages/cases/CasesList";
+import CaseDetail from "@/pages/cases/CaseDetail";
+import PlansList from "@/pages/plans/PlansList";
+import PlanDetail from "@/pages/plans/PlanDetail";
+import PlanEditor from "@/pages/plans/PlanEditor";
+import SessionsList from "@/pages/sessions/SessionsList";
+import ReportsList from "@/pages/reports/ReportsList";
+import ReportDetail from "@/pages/reports/ReportDetail";
+import FeedbackPage from "@/pages/feedback/FeedbackPage";
+import UsersList from "@/pages/users/UsersList";
+import AuditLogsList from "@/pages/audit/AuditLogsList";
+import NotificationsPage from "@/pages/notifications/NotificationsPage";
+import ProfilePage from "@/pages/settings/ProfilePage";
+import NotFound from "@/pages/NotFound";
+
+const guard = (module, element, action = "view") => (
+  <PermissionGuard module={module} action={action}>
+    {element}
+  </PermissionGuard>
+);
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <HashRouter>
+          <Routes>
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={guard(MODULES.DASHBOARD, <Dashboard />)} />
+
+                <Route path="/patients" element={guard(MODULES.PATIENTS, <PatientsList />)} />
+                <Route path="/patients/:id" element={guard(MODULES.PATIENTS, <PatientDetail />)} />
+
+                <Route path="/cases" element={guard(MODULES.CASES, <CasesList />)} />
+                <Route path="/cases/:id" element={guard(MODULES.CASES, <CaseDetail />)} />
+
+                <Route path="/plans" element={guard(MODULES.THERAPY_PLANS, <PlansList />)} />
+                <Route path="/plans/new" element={guard(MODULES.THERAPY_PLANS, <PlanEditor />, "create")} />
+                <Route path="/plans/:id" element={guard(MODULES.THERAPY_PLANS, <PlanDetail />)} />
+                <Route path="/plans/:id/edit" element={guard(MODULES.THERAPY_PLANS, <PlanEditor />, "edit")} />
+
+                <Route path="/sessions" element={guard(MODULES.SESSIONS, <SessionsList />)} />
+
+                <Route path="/reports" element={guard(MODULES.PROGRESS_REPORTS, <ReportsList />)} />
+                <Route path="/reports/:id" element={guard(MODULES.PROGRESS_REPORTS, <ReportDetail />)} />
+
+                <Route path="/feedback" element={guard(MODULES.FEEDBACK, <FeedbackPage />)} />
+
+                <Route path="/users" element={guard(MODULES.USERS, <UsersList />)} />
+                <Route path="/audit-logs" element={guard(MODULES.AUDIT, <AuditLogsList />)} />
+
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/settings/profile" element={<ProfilePage />} />
+              </Route>
+            </Route>
+
+            <Route path="/home" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </HashRouter>
+        <Toaster position="top-right" richColors closeButton />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
