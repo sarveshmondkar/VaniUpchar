@@ -15,24 +15,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cleanPayload, titleCase, toDateInputValue } from "@/lib/utils";
 
 const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
 const newActivity = () => ({ title: "", description: "", frequency: "" });
 const newGoal = () => ({ goalType: "SHORT_TERM", description: "", targetDate: "", activities: [newActivity()] });
 
-// Shared by /plans/new?caseId=… and /plans/:id/edit.
-export default function PlanEditor() {
+export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isEdit = !!id;
+  const isModal = typeof onOpenChange === "function";
 
-  const [caseId, setCaseId] = useState(searchParams.get("caseId") || "");
+  const [caseId, setCaseId] = useState(initialCaseId || searchParams.get("caseId") || "");
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [goals, setGoals] = useState([newGoal()]);
+
+  useEffect(() => {
+    if (!isModal || !open) return;
+    setCaseId(initialCaseId || "");
+    setTitle("");
+    setSummary("");
+    setGoals([newGoal()]);
+  }, [initialCaseId, isModal, open]);
 
   const { data: existing, isLoading } = useQuery({ queryKey: ["plan", id], queryFn: () => plansApi.get(id), enabled: isEdit });
   const { data: caseRecord } = useQuery({ queryKey: ["case", caseId], queryFn: () => casesApi.get(caseId), enabled: !!caseId && !isEdit });
@@ -77,12 +86,14 @@ export default function PlanEditor() {
     onSuccess: ({ saved, submit }) => {
       toast.success(submit ? "Plan submitted for supervisor review" : "Plan saved as draft");
       refresh();
+      if (isModal) onOpenChange(false);
       navigate(`/plans/${saved.id}`, { replace: true });
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err));
       if (err.savedPlanId) {
         refresh();
+        if (isModal) onOpenChange(false);
         navigate(`/plans/${err.savedPlanId}`, { replace: true });
       }
     },
@@ -96,12 +107,16 @@ export default function PlanEditor() {
 
   if (isEdit && isLoading) return <Loader />;
 
-  return (
-    <form className="max-w-4xl" onSubmit={(e) => handleSubmit(e, false)}>
-      <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Button>
-      <PageHeader title={isEdit ? `Edit plan v${existing?.version ?? ""}` : "New therapy plan"} description="Define goals and the activities that will be used to reach them." />
+  const form = (
+    <form className={isModal ? "space-y-4" : "max-w-4xl"} onSubmit={(e) => handleSubmit(e, false)}>
+      {!isModal && (
+        <>
+          <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+          <PageHeader title={`Edit plan v${existing?.version ?? ""}`} description="Define goals and the activities that will be used to reach them." />
+        </>
+      )}
 
       <Card className="mb-4">
         <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
@@ -111,7 +126,7 @@ export default function PlanEditor() {
               value={caseId}
               label={isEdit ? existing?.case?.caseNumber : caseRecord ? `${caseRecord.caseNumber} · ${caseRecord.patient?.name}` : ""}
               status="ALLOCATED,ACTIVE"
-              disabled={isEdit || !!searchParams.get("caseId")}
+              disabled={isEdit || !!(initialCaseId || searchParams.get("caseId"))}
               onSelect={(c) => setCaseId(c?.id || "")}
             />
           </div>
@@ -196,4 +211,20 @@ export default function PlanEditor() {
       </div>
     </form>
   );
+
+  if (isModal) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>New therapy plan</DialogTitle>
+            <DialogDescription>Define goals and the activities that will be used to reach them.</DialogDescription>
+          </DialogHeader>
+          {form}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return form;
 }

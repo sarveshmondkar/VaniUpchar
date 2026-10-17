@@ -11,6 +11,8 @@ import {
   ScrollText,
   Bell,
   AudioLines,
+  FileSpreadsheet,
+  Database
 } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { MODULES } from "@/constants/modules";
@@ -43,6 +45,8 @@ const NAV_GROUPS = [
     items: [
       { to: "/users", label: "Staff", icon: Users, module: MODULES.USERS },
       { to: "/audit-logs", label: "Audit Log", icon: ScrollText, module: MODULES.AUDIT },
+      { label: 'Report Templates', to: '/report-templates', icon: FileSpreadsheet, module: MODULES.REPORT_TEMPLATES },
+      { label: 'Masters', to: '/masters', icon: Database, module: MODULES.MASTERS },
     ],
   },
 ];
@@ -51,7 +55,7 @@ export default function Sidebar({ onNavigate }) {
   const { can } = usePermission();
 
   return (
-    <aside className="flex h-full w-64 flex-col border-r border-border bg-card">
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-border bg-card">
       <div className="flex items-center gap-3 px-5 py-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-card">
           <AudioLines className="h-5 w-5" />
@@ -62,10 +66,41 @@ export default function Sidebar({ onNavigate }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6 pt-2 scrollbar-thin">
+      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pb-6 pt-2 scrollbar-thin">
         {NAV_GROUPS.map((group) => {
-          const visibleItems = group.items.filter((item) => !item.module || can(item.module, "view"));
+          const items = Array.isArray(group.items) ? group.items : [group];
+          const visibleItems = items.filter((item) => !item.module || can(item.module, "view"));
           if (!visibleItems.length) return null;
+
+          if (!Array.isArray(group.items)) {
+            return (
+              <div key={group.to} className="space-y-0.5">
+                {visibleItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === "/"}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cn(
+                        "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive ? <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" /> : null}
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        {item.label}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          }
+
           return (
             <div key={group.label}>
               <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70">{group.label}</p>

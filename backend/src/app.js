@@ -20,6 +20,8 @@ import feedbackRoutes from "./modules/feedback/feedback.routes.js";
 import ratingRoutes from "./modules/ratings/rating.routes.js";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import auditRoutes from "./modules/audit/audit.routes.js";
+import masterRoutes from './modules/masters/masters.routes.js';
+import reportTemplateRoutes from './modules/reportTemplates/reportTemplate.routes.js';
 
 const app = express();
 
@@ -56,6 +58,8 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/ratings", ratingRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/audit-logs", auditRoutes);
+app.use('/api/masters', masterRoutes);
+app.use('/api/report-templates', reportTemplateRoutes);
 
 /**
  * 404 + GLOBAL ERROR HANDLER

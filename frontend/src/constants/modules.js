@@ -13,6 +13,8 @@ export const MODULES = {
   NOTIFICATIONS: "notifications",
   AUDIT: "audit",
   DASHBOARD: "dashboard",
+  MASTERS: 'MASTERS',
+  REPORT_TEMPLATES: 'REPORT_TEMPLATES',
 };
 
 export const ROLE_CODES = {

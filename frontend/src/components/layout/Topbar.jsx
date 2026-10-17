@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { Menu, LogOut, UserRound, ChevronDown } from "lucide-react";
+import { Menu, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from '@/context/ThemeContext';
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -17,6 +18,7 @@ import { initials } from "@/lib/utils";
 export default function Topbar({ onMenuClick, title }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   async function handleLogout() {
     await logout();
@@ -37,6 +39,19 @@ export default function Topbar({ onMenuClick, title }) {
 
       <div className="flex items-center gap-2">
         <NotificationBell />
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label="Toggle theme"
+        >
+          {theme === 'dark' ? (
+            <Sun className="h-5 w-5 text-amber-400 transition-transform" />
+          ) : (
+            <Moon className="h-5 w-5 text-slate-700 transition-transform" />
+          )}
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="gap-2 px-2">

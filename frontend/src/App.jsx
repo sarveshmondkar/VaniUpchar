@@ -29,6 +29,9 @@ import AuditLogsList from "@/pages/audit/AuditLogsList";
 import NotificationsPage from "@/pages/notifications/NotificationsPage";
 import ProfilePage from "@/pages/settings/ProfilePage";
 import NotFound from "@/pages/NotFound";
+import { ThemeProvider } from "./context/ThemeContext";
+import MastersPage from '@/pages/masters/MastersPage';
+import ReportTemplatesPage from '@/pages/reports/reportTemplatesPage';
 
 const guard = (module, element, action = "view") => (
   <PermissionGuard module={module} action={action}>
@@ -39,6 +42,7 @@ const guard = (module, element, action = "view") => (
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
       <AuthProvider>
         <HashRouter>
           <Routes>
@@ -58,7 +62,6 @@ export default function App() {
                 <Route path="/cases/:id" element={guard(MODULES.CASES, <CaseDetail />)} />
 
                 <Route path="/plans" element={guard(MODULES.THERAPY_PLANS, <PlansList />)} />
-                <Route path="/plans/new" element={guard(MODULES.THERAPY_PLANS, <PlanEditor />, "create")} />
                 <Route path="/plans/:id" element={guard(MODULES.THERAPY_PLANS, <PlanDetail />)} />
                 <Route path="/plans/:id/edit" element={guard(MODULES.THERAPY_PLANS, <PlanEditor />, "edit")} />
 
@@ -70,8 +73,9 @@ export default function App() {
                 <Route path="/feedback" element={guard(MODULES.FEEDBACK, <FeedbackPage />)} />
 
                 <Route path="/users" element={guard(MODULES.USERS, <UsersList />)} />
+                <Route path="/masters" element={<MastersPage />} />
+                <Route path="/report-templates" element={<ReportTemplatesPage />} />
                 <Route path="/audit-logs" element={guard(MODULES.AUDIT, <AuditLogsList />)} />
-
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />
               </Route>
@@ -83,6 +87,7 @@ export default function App() {
         </HashRouter>
         <Toaster position="top-right" richColors closeButton />
       </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

@@ -1,16 +1,30 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useListState } from "@/hooks/useListState";
+import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PlansTable from "@/pages/plans/PlansTable";
+import PlanEditor from "@/pages/plans/PlanEditor";
+import { MODULES } from "@/constants/modules";
 import { titleCase } from "@/lib/utils";
 
 const STATUSES = ["DRAFT", "SUBMITTED", "APPROVED", "CHANGES_REQUESTED"];
 
 export default function PlansList() {
+  const { can } = usePermission();
   const { setPage, filters, setFilter, queryParams } = useListState({ status: "all" });
+  const [createOpen, setCreateOpen] = useState(false);
   return (
     <div>
-      <PageHeader title="Therapy plans" description="Goals and activities written by therapists and approved by supervisors. Start a plan from the case page." />
+      <PageHeader
+        title="Therapy plans"
+        description="Goals and activities written by therapists and approved by supervisors."
+        actions={can(MODULES.THERAPY_PLANS, "create") && (
+          <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New plan</Button>
+        )}
+      />
       <div className="mb-4">
         <Select value={filters.status} onValueChange={(v) => setFilter("status", v)}>
           <SelectTrigger className="w-52"><SelectValue placeholder="All statuses" /></SelectTrigger>
@@ -21,6 +35,7 @@ export default function PlansList() {
         </Select>
       </div>
       <PlansTable params={queryParams} onPageChange={setPage} />
+      <PlanEditor open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

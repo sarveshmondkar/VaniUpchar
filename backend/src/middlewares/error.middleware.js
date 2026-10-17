@@ -30,7 +30,7 @@ export function errorHandler(err, req, res, next) {
     if (err.code === "P2025") {
       return res.status(404).json({ success: false, message: "Record not found" });
     }
-    return res.status(400).json({ success: false, message: "Database request error" });
+    return res.status(500).json({ success: false, message: "Database request error" });
   }
 
   if (err.isApiError) {

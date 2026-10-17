@@ -19,6 +19,7 @@ import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import FeedbackFormDialog from "@/pages/feedback/FeedbackFormDialog";
 import RatingFormDialog from "@/pages/feedback/RatingFormDialog";
+import PlanEditor from "@/pages/plans/PlanEditor";
 import { REPORT_SESSION_THRESHOLD } from "@/constants/modules";
 import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils";
 
@@ -29,15 +30,17 @@ function TabToolbar({ children }) {
 export function PlansTab({ caseRecord, isCaseTherapist }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [createOpen, setCreateOpen] = useState(false);
   const open = ["ALLOCATED", "ACTIVE"].includes(caseRecord.status);
   return (
     <div>
       {isCaseTherapist && open && (
         <TabToolbar>
-          <Button onClick={() => navigate(`/plans/new?caseId=${caseRecord.id}`)}><Plus className="h-4 w-4" /> New plan</Button>
+          <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New plan</Button>
         </TabToolbar>
       )}
       <PlansTable params={{ caseId: caseRecord.id, page }} showCase={false} onPageChange={setPage} />
+      <PlanEditor open={createOpen} onOpenChange={setCreateOpen} initialCaseId={caseRecord.id} />
     </div>
   );
 }

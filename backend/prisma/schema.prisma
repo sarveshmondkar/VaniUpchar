@@ -52,6 +52,8 @@ model Institute {
   ratings         ClinicalRating[]
   notifications   Notification[]
   auditLogs       AuditLog[]
+  masters         Master[]
+  reportTemplates ReportTemplate[]
 
   @@index([isActive])
   @@map("institutes")
@@ -148,6 +150,8 @@ model User {
   ratingsReceived     ClinicalRating[]     @relation("RatingTherapist")
   notifications       Notification[]
   auditLogs           AuditLog[]
+  mastersCreated      Master[]             @relation("MasterCreatedBy")
+  reportTemplatesCreated ReportTemplate[] @relation("ReportTemplateCreatedBy")
 
   @@index([instituteId])
   @@index([roleId])
@@ -516,4 +520,52 @@ model AuditLog {
   @@index([instituteId, createdAt])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+model Master {
+  id          String  @id @default(uuid())
+  instituteId String
+  typeCode    String
+  label       String
+  systemValue String
+  color       String? @default("#d18f24")
+  isDefault   Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  createdBy  User?     @relation("MasterCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([instituteId, typeCode, systemValue])
+  @@index([instituteId, typeCode])
+  @@index([instituteId, isActive])
+  @@map("masters")
+}
+
+model ReportTemplate {
+  id          String  @id @default(uuid())
+  instituteId String
+  code        String?
+  name        String
+  reportType  String
+  description String?
+  sections    Json
+  defaultSections Json?
+  isSystem    Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  createdBy User?     @relation("ReportTemplateCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([instituteId, code])
+  @@index([instituteId, reportType])
+  @@index([instituteId, isActive])
+  @@map("report_templates")
 }

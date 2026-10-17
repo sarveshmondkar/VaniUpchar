@@ -14,6 +14,8 @@ export const MODULES = {
   NOTIFICATIONS: "notifications",
   AUDIT: "audit",
   DASHBOARD: "dashboard",
+  MASTERS: 'MASTERS',
+  REPORT_TEMPLATES: 'REPORT_TEMPLATES',
 };
 
 export const MODULE_LIST = Object.values(MODULES);
