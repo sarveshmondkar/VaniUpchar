@@ -3,13 +3,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { casesApi } from "@/api/cases.api";
 import { extractErrorMessage } from "@/lib/apiClient";
-import { cleanPayload, titleCase } from "@/lib/utils";
-import { CASE_TYPES, PRIORITIES } from "@/constants/modules";
+import { cleanPayload } from "@/lib/utils";
+import MasterSelect from "@/components/common/MasterSelect";
 import PatientPicker from "@/components/common/PatientPicker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const emptyForm = { patientId: "", chiefComplaint: "", diagnosis: "", caseType: "", priority: "MEDIUM" };
@@ -93,29 +92,11 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
           </div>
           <div className="space-y-1.5">
             <Label>Case type</Label>
-            <Select value={form.caseType || undefined} onValueChange={(v) => update("caseType", v)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                {CASE_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>{titleCase(t)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MasterSelect code="DISORDER_TYPE" value={form.caseType} onChange={(v) => update("caseType", v)} placeholder="Select type" />
           </div>
           <div className="space-y-1.5">
             <Label>Priority</Label>
-            <Select value={form.priority} onValueChange={(v) => update("priority", v)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PRIORITIES.map((p) => (
-                  <SelectItem key={p} value={p}>{titleCase(p)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MasterSelect code="PRIORITY" value={form.priority} onChange={(v) => update("priority", v)} />
           </div>
           <DialogFooter className="col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

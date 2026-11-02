@@ -30,7 +30,7 @@ const emptyForm = () => ({
 });
 
 export default function ReportTemplatesPage() {
-  const { can } = usePermission();
+  const { can, isTherapist } = usePermission();
   const queryClient = useQueryClient();
   const { data: response, isLoading, isError, error } = useQuery({ queryKey: ['report-templates'], queryFn: () => getReportTemplates() });
   const templates = response?.data?.items || [];
@@ -84,7 +84,7 @@ export default function ReportTemplatesPage() {
               <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><div className="min-w-0"><CardTitle className="truncate text-base" title={template.name}>{template.name}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{reportTypes[template.reportType] || template.reportType}</p></div><Badge variant={template.isSystem ? 'secondary' : 'outline'}>{template.isSystem ? 'Standard' : 'Custom'}</Badge></CardHeader>
               <CardContent className="flex flex-1 flex-col"><p className="min-h-10 text-sm text-muted-foreground">{template.description || 'No description'}</p><div className="mt-3 flex-1 space-y-1"><p className="text-xs font-semibold">Sections ({template.sections?.length || 0})</p><ul className="list-inside list-disc text-xs text-muted-foreground">{(template.sections || []).map((section) => <li key={section.key}>{section.title}</li>)}</ul></div>
                 <div className="mt-4 flex items-center gap-1 border-t pt-3">
-                  {template.reportType === 'PROGRESS' && <Button size="sm" onClick={() => setUseTemplate(template)}><Play className="h-4 w-4" /> Use</Button>}
+                  {template.reportType === 'PROGRESS' && isTherapist && can(MODULES.PROGRESS_REPORTS, 'create') && <Button size="sm" onClick={() => setUseTemplate(template)}><Play className="h-4 w-4" /> Use</Button>}
                   {can(MODULES.REPORT_TEMPLATES, 'edit') && <Button size="sm" variant="ghost" onClick={() => openEdit(template)}><Pencil className="h-4 w-4" /> Edit</Button>}
                   <div className="flex-1" />
                   {template.isSystem && can(MODULES.REPORT_TEMPLATES, 'edit') && <Button size="icon" variant="ghost" title="Restore standard wording" aria-label="Restore standard wording" onClick={() => resetMutation.mutate(template.id)} disabled={resetMutation.isPending}><RotateCcw className="h-4 w-4" /></Button>}
@@ -98,7 +98,7 @@ export default function ReportTemplatesPage() {
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[94vh] overflow-y-auto sm:max-w-5xl">
-          <DialogHeader><DialogTitle>{editing ? `Edit “${editing.name}”` : 'New report template'}</DialogTitle><DialogDescription>Arrange the report sections and add default wording. Standard templates can be restored to their original wording at any time.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{editing ? `Edit “${editing.name}”` : 'New report template'}</DialogTitle><DialogDescription>Arrange the report sections and add default wording. Placeholders such as {'{{patient_name}}'}, {'{{session_count}}'} and {'{{goals_list}}'} are filled from the case when a therapist uses the template. Standard templates can be restored at any time.</DialogDescription></DialogHeader>
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -110,7 +110,7 @@ export default function ReportTemplatesPage() {
                 {form.sections.map((section, index) => <div key={section.key} className="space-y-2 rounded-md border bg-muted/30 p-3"><div className="flex gap-2"><Input placeholder="Section title" value={section.title} onChange={(event) => updateSection(index, 'title', event.target.value)} required /><Button type="button" variant="ghost" size="icon" aria-label="Remove section" onClick={() => removeSection(index)} disabled={form.sections.length === 1}><Trash2 className="h-4 w-4 text-destructive" /></Button></div><Textarea rows={3} placeholder="Default text for this section" value={section.defaultContent} onChange={(event) => updateSection(index, 'defaultContent', event.target.value)} /></div>)}
               </div>
             </div>
-            <div className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border border-border"><p className="border-b bg-secondary/40 px-4 py-2 text-xs text-muted-foreground">Report preview</p><div className="flex-1 space-y-4 overflow-y-auto bg-white p-5 text-slate-800">{form.sections.map((section) => <div key={section.key}><h3 className="font-semibold">{section.title || 'Untitled section'}</h3><p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{section.defaultContent || 'Default text will appear here.'}</p></div>)}</div></div>
+            <div className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border border-border"><p className="border-b bg-secondary/40 px-4 py-2 text-xs text-muted-foreground">Report preview</p><div className="flex-1 space-y-4 overflow-y-auto bg-card p-5 text-foreground">{form.sections.map((section) => <div key={section.key}><h3 className="font-semibold">{section.title || 'Untitled section'}</h3><p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{section.defaultContent || 'Default text will appear here.'}</p></div>)}</div></div>
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending || !form.name.trim() || form.sections.some((section) => !section.title.trim())}>{saveMutation.isPending ? 'Saving…' : 'Save template'}</Button></DialogFooter>
         </DialogContent>

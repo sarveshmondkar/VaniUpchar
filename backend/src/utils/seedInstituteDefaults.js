@@ -1,5 +1,6 @@
 import { SYSTEM_ROLES } from "../constants/roles.js";
 import { defaultPermissionsForRole } from "../constants/modules.js";
+import { seedInstituteContent } from "./seedMasters.js";
 
 // Called once when an institute is created (during signup). Seeds the four
 // system roles with their default RBAC permission matrix.
@@ -23,6 +24,8 @@ export async function seedInstituteDefaults(tx, instituteId) {
       data: permissions.map((p) => ({ roleId: role.id, ...p })),
     });
   }
+
+  await seedInstituteContent(tx, instituteId);
 
   return roleRecords;
 }

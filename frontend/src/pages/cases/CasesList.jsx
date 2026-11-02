@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, UserCog, Hourglass } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { extractErrorMessage } from "@/lib/apiClient";
+import MasterSelect from "@/components/common/MasterSelect";
 import { useListState } from "@/hooks/useListState";
 import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
@@ -17,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CaseFormDialog from "@/pages/cases/CaseFormDialog";
 import AllocateCaseDialog from "@/pages/cases/AllocateCaseDialog";
-import { CASE_STATUSES, CASE_STATUS_COLORS, CASE_TYPES, MODULES, PRIORITIES, PRIORITY_COLORS } from "@/constants/modules";
+import { CASE_STATUSES, CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS } from "@/constants/modules";
 import { formatDate, titleCase } from "@/lib/utils";
 
 export default function CasesList() {
@@ -128,20 +129,8 @@ export default function CasesList() {
             {CASE_STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}
           </SelectContent>
         </Select>
-        <Select value={filters.priority} onValueChange={(v) => setFilter("priority", v)}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="All priorities" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All priorities</SelectItem>
-            {PRIORITIES.map((p) => (<SelectItem key={p} value={p}>{titleCase(p)}</SelectItem>))}
-          </SelectContent>
-        </Select>
-        <Select value={filters.caseType} onValueChange={(v) => setFilter("caseType", v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All types" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            {CASE_TYPES.map((t) => (<SelectItem key={t} value={t}>{titleCase(t)}</SelectItem>))}
-          </SelectContent>
-        </Select>
+        <MasterSelect code="PRIORITY" value={filters.priority} onChange={(v) => setFilter("priority", v)} placeholder="All priorities" allLabel="All priorities" className="w-40" />
+        <MasterSelect code="DISORDER_TYPE" value={filters.caseType} onChange={(v) => setFilter("caseType", v)} placeholder="All types" allLabel="All types" className="w-44" />
       </div>
 
       <DataTable

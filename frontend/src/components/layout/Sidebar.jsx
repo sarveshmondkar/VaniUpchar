@@ -12,7 +12,8 @@ import {
   Bell,
   AudioLines,
   FileSpreadsheet,
-  Database
+  Database,
+  ShieldCheck
 } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { MODULES } from "@/constants/modules";
@@ -34,6 +35,7 @@ const NAV_GROUPS = [
       { to: "/plans", label: "Therapy Plans", icon: ClipboardList, module: MODULES.THERAPY_PLANS },
       { to: "/sessions", label: "Sessions", icon: Mic2, module: MODULES.SESSIONS },
       { to: "/reports", label: "Progress Reports", icon: FileText, module: MODULES.PROGRESS_REPORTS },
+      { to: "/report-templates", label: "Report Templates", icon: FileSpreadsheet, module: MODULES.REPORT_TEMPLATES },
     ],
   },
   {
@@ -45,8 +47,8 @@ const NAV_GROUPS = [
     items: [
       { to: "/users", label: "Staff", icon: Users, module: MODULES.USERS },
       { to: "/audit-logs", label: "Audit Log", icon: ScrollText, module: MODULES.AUDIT },
-      { label: 'Report Templates', to: '/report-templates', icon: FileSpreadsheet, module: MODULES.REPORT_TEMPLATES },
       { label: 'Masters', to: '/masters', icon: Database, module: MODULES.MASTERS },
+      { to: "/roles", label: "Roles & Permissions", icon: ShieldCheck, module: MODULES.ROLES },
     ],
   },
 ];

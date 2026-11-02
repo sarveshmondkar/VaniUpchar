@@ -2,29 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Add inside @layer base in frontend/src/index.css if not already present */
-.dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  --card: 222.2 84% 6.5%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222.2 84% 6.5%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 217.2 91.2% 59.8%;
-  --primary-foreground: 222.2 47.4% 11.2%;
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 224.3 76.3% 48%;
-}
-
 /* VaniUpchar theme: deep teal (primary) + coral (accent) on a soft mint canvas. */
 @layer base {
   :root {
@@ -63,6 +40,34 @@
     --ring: 177 70% 30%;
 
     --radius: 0.75rem;
+  }
+
+  /* Dark theme: deep ink-teal canvas, brighter teal primary for contrast. */
+  .dark {
+    color-scheme: dark;
+    --background: 196 32% 8%;
+    --foreground: 168 20% 93%;
+    --card: 196 28% 11%;
+    --card-foreground: 168 20% 93%;
+    --popover: 196 28% 12%;
+    --popover-foreground: 168 20% 93%;
+    --primary: 172 62% 48%;
+    --primary-foreground: 196 40% 8%;
+    --secondary: 195 22% 17%;
+    --secondary-foreground: 168 30% 88%;
+    --muted: 195 20% 15%;
+    --muted-foreground: 190 12% 66%;
+    --accent: 12 88% 62%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 350 72% 56%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 152 55% 45%;
+    --success-foreground: 196 40% 8%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 30 50% 10%;
+    --border: 195 18% 22%;
+    --input: 195 18% 26%;
+    --ring: 172 62% 48%;
   }
 }
 

@@ -32,6 +32,7 @@ import NotFound from "@/pages/NotFound";
 import { ThemeProvider } from "./context/ThemeContext";
 import MastersPage from '@/pages/masters/MastersPage';
 import ReportTemplatesPage from '@/pages/reports/reportTemplatesPage';
+import RolesList from "@/pages/roles/RolesList";
 
 const guard = (module, element, action = "view") => (
   <PermissionGuard module={module} action={action}>
@@ -73,8 +74,9 @@ export default function App() {
                 <Route path="/feedback" element={guard(MODULES.FEEDBACK, <FeedbackPage />)} />
 
                 <Route path="/users" element={guard(MODULES.USERS, <UsersList />)} />
-                <Route path="/masters" element={<MastersPage />} />
-                <Route path="/report-templates" element={<ReportTemplatesPage />} />
+                <Route path="/masters" element={guard(MODULES.MASTERS, <MastersPage />)} />
+                <Route path="/roles" element={guard(MODULES.ROLES, <RolesList />)} />
+                <Route path="/report-templates" element={guard(MODULES.REPORT_TEMPLATES, <ReportTemplatesPage />)} />
                 <Route path="/audit-logs" element={guard(MODULES.AUDIT, <AuditLogsList />)} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />

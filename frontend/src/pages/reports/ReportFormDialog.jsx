@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { FileText } from "lucide-react";
 import { reportsApi } from "@/api/reports.api";
+import { getReportTemplates, renderReportTemplate } from "@/api/reportTemplates.api";
+import { usePermission } from "@/hooks/usePermission";
+import { MODULES } from "@/constants/modules";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { cleanPayload, titleCase } from "@/lib/utils";
 import { REPORT_RECOMMENDATIONS, REPORT_SESSION_THRESHOLD } from "@/constants/modules";
@@ -14,14 +18,41 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 const emptyForm = { caseId: "", summary: "", goalsProgress: "", recommendation: "" };
 
-export default function ReportFormDialog({ open, onOpenChange, report, caseId, caseLabel, onSaved }) {
+// `reportTemplate` (optional): a template chosen on the Report Templates page; it is applied as soon as a case is selected.
+export default function ReportFormDialog({ open, onOpenChange, report, caseId, caseLabel, onSaved, reportTemplate }) {
   const [form, setForm] = useState(emptyForm);
   const [caseName, setCaseName] = useState("");
   const queryClient = useQueryClient();
   const isEdit = !!report;
+  const { can } = usePermission();
+  const [templateId, setTemplateId] = useState("");
+  const canUseTemplates = !isEdit && can(MODULES.REPORT_TEMPLATES, "view");
+
+  const { data: templatesResponse } = useQuery({
+    queryKey: ["report-templates", "PROGRESS"],
+    queryFn: () => getReportTemplates({ reportType: "PROGRESS" }),
+    enabled: open && canUseTemplates,
+  });
+  const templates = templatesResponse?.data?.items || [];
+
+  const applyMutation = useMutation({
+    mutationFn: ({ id, forCaseId }) => renderReportTemplate(id, forCaseId),
+    onSuccess: (r) => {
+      setForm((f) => ({ ...f, summary: r.summary || f.summary, goalsProgress: r.goalsProgress || f.goalsProgress }));
+      toast.success("Template applied — review and edit the text");
+    },
+    onError: (err) => toast.error(extractErrorMessage(err)),
+  });
+
+  function applyTemplate(id, forCaseId = form.caseId) {
+    setTemplateId(id);
+    if (!forCaseId) return toast.message("Select a case — the template is filled in from it");
+    applyMutation.mutate({ id, forCaseId });
+  }
 
   useEffect(() => {
     if (!open) return;
+    setTemplateId(reportTemplate?.id || "");
     if (report) {
       setForm({ caseId: report.caseId, summary: report.summary || "", goalsProgress: report.goalsProgress || "", recommendation: report.recommendation || "" });
       setCaseName(report.case?.caseNumber || "");
@@ -29,7 +60,12 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
       setForm({ ...emptyForm, caseId: caseId || "" });
       setCaseName(caseLabel || "");
     }
-  }, [open, report, caseId, caseLabel]);
+  }, [open, report, caseId, caseLabel, reportTemplate]);
+
+  // Template picked on the templates page: apply once the case is known.
+  useEffect(() => {
+    if (open && reportTemplate && form.caseId && !isEdit) applyMutation.mutate({ id: reportTemplate.id, forCaseId: form.caseId });
+  }, [open, reportTemplate?.id, form.caseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -76,9 +112,22 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
               onSelect={(c) => {
                 update("caseId", c?.id || "");
                 setCaseName(c ? `${c.caseNumber} · ${c.patient?.name || ""}` : "");
+                if (c && templateId && !reportTemplate) applyMutation.mutate({ id: templateId, forCaseId: c.id });
               }}
             />
           </div>
+          {canUseTemplates && templates.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-secondary/40 p-3">
+              <Label className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" /> Start from a template</Label>
+              <Select value={templateId || undefined} onValueChange={(id) => applyTemplate(id)} disabled={applyMutation.isPending}>
+                <SelectTrigger><SelectValue placeholder="Choose a template (optional)" /></SelectTrigger>
+                <SelectContent>
+                  {templates.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Fills the fields below from the case and replaces text already typed.</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="summary">Progress summary *</Label>
             <Textarea id="summary" required minLength={10} rows={5} value={form.summary} onChange={(e) => update("summary", e.target.value)} placeholder="Overall progress, patient response, challenges…" />

@@ -14,8 +14,8 @@ export const MODULES = {
   NOTIFICATIONS: "notifications",
   AUDIT: "audit",
   DASHBOARD: "dashboard",
-  MASTERS: 'MASTERS',
-  REPORT_TEMPLATES: 'REPORT_TEMPLATES',
+  MASTERS: "masters",
+  REPORT_TEMPLATES: "report_templates",
 };
 
 export const MODULE_LIST = Object.values(MODULES);
@@ -51,6 +51,8 @@ const MATRIX = {
     notifications: VIEW_EDIT,
     audit: NONE,
     dashboard: VIEW,
+    masters: NO_DELETE,
+    report_templates: VIEW,
   },
 
   // Reviews plans + reports, gives feedback and clinical ratings.
@@ -67,6 +69,8 @@ const MATRIX = {
     notifications: VIEW_EDIT,
     audit: NONE,
     dashboard: VIEW,
+    masters: VIEW,
+    report_templates: NO_DELETE,
   },
 
   // (Student) therapist: writes plans, logs sessions, writes progress reports.
@@ -83,6 +87,8 @@ const MATRIX = {
     notifications: VIEW_EDIT,
     audit: NONE,
     dashboard: VIEW,
+    masters: VIEW,
+    report_templates: VIEW,
   },
 };
 

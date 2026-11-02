@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import MasterDatalist from "@/components/common/MasterDatalist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -92,8 +93,10 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
             <Input id="phone" minLength={7} maxLength={20} value={form.phone} onChange={(e) => update("phone", e.target.value)} />
           </div>
           <div className="space-y-1.5">
+            <MasterDatalist id="dl-language" code="LANGUAGE" />
+            <MasterDatalist id="dl-referral" code="REFERRAL_SOURCE" />
             <Label htmlFor="preferredLanguage">Preferred language</Label>
-            <Input id="preferredLanguage" placeholder="e.g. Marathi" value={form.preferredLanguage} onChange={(e) => update("preferredLanguage", e.target.value)} />
+            <Input id="preferredLanguage" list="dl-language" placeholder="e.g. Marathi" value={form.preferredLanguage} onChange={(e) => update("preferredLanguage", e.target.value)} />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="addressLine">Address</Label>
@@ -105,7 +108,7 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="referredBy">Referred by</Label>
-            <Input id="referredBy" value={form.referredBy} onChange={(e) => update("referredBy", e.target.value)} />
+            <Input id="referredBy" list="dl-referral" value={form.referredBy} onChange={(e) => update("referredBy", e.target.value)} />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="notes">Notes</Label>

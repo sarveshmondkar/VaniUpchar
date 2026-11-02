@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Pencil, Sliders, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Sliders, Trash2, Star, RotateCcw } from 'lucide-react';
 import { mastersApi } from '@/api/masters.api';
 import { extractErrorMessage } from '@/lib/apiClient';
 import { usePermission } from '@/hooks/usePermission';
@@ -40,7 +40,15 @@ export default function MastersPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['master-values', activeType] });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['master-values', activeType] });
+    queryClient.invalidateQueries({ queryKey: ['master-options'] }); // forms pick up changes immediately
+  };
+  const patchMutation = useMutation({
+    mutationFn: ({ id, patch }) => mastersApi.updateValue(id, patch),
+    onSuccess: () => invalidate(),
+    onError: (error) => toast.error(extractErrorMessage(error)),
+  });
   const saveMutation = useMutation({
     mutationFn: () => editing ? mastersApi.updateValue(editing.id, form) : mastersApi.createValue(activeType, form),
     onSuccess: () => {
@@ -93,25 +101,27 @@ export default function MastersPage() {
         </aside>
         <section className="lg:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Canonical values for <span className="font-medium text-foreground">{types.find((type) => type.code === activeType)?.name}</span></p>
+            <p className="text-sm text-muted-foreground">Values for <span className="font-medium text-foreground">{types.find((type) => type.code === activeType)?.name}</span></p>
             {can(MODULES.MASTERS, 'create') && <Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" /> Add value</Button>}
           </div>
           {isLoading ? <Loader /> : !values.length ? (
-            <EmptyState title="No custom values yet" description="Add a label your team prefers and map it to a canonical system value." />
+            <EmptyState title="No values yet" description="Add a label your team prefers and map it to a system value." />
           ) : (
             <div className="rounded-lg border border-border bg-card shadow-card">
               <Table>
                 <TableHeader><TableRow><TableHead>Label</TableHead><TableHead>Maps to</TableHead><TableHead>Color</TableHead><TableHead>Default</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {values.map((value) => (
-                    <TableRow key={value.id}>
+                    <TableRow key={value.id} className={cn(!value.isActive && 'opacity-60')}>
                       <TableCell className="font-medium"><span className="block max-w-[220px] truncate" title={value.label}>{value.label}</span></TableCell>
                       <TableCell><Badge variant="outline" className="max-w-[220px] truncate">{value.systemValue}</Badge></TableCell>
                       <TableCell><span className="inline-block h-4 w-4 rounded-full border border-border" style={{ backgroundColor: value.color }} /></TableCell>
-                      <TableCell>{value.isDefault ? <Badge variant="secondary">Default</Badge> : '—'}</TableCell>
+                      <TableCell>{!value.isActive ? <Badge variant="outline">Inactive</Badge> : value.isDefault ? <Badge variant="secondary">Default</Badge> : '—'}</TableCell>
                       <TableCell className="text-right">
+                        {can(MODULES.MASTERS, 'edit') && value.isActive && !value.isDefault && <Button variant="ghost" size="icon" title="Make default" onClick={() => patchMutation.mutate({ id: value.id, patch: { isDefault: true } })} aria-label={`Make ${value.label} the default`}><Star className="h-4 w-4" /></Button>}
+                        {can(MODULES.MASTERS, 'edit') && !value.isActive && <Button variant="ghost" size="icon" title="Restore" onClick={() => patchMutation.mutate({ id: value.id, patch: { isActive: true } })} aria-label={`Restore ${value.label}`}><RotateCcw className="h-4 w-4" /></Button>}
                         {can(MODULES.MASTERS, 'edit') && <Button variant="ghost" size="icon" onClick={() => openEdit(value)} aria-label={`Edit ${value.label}`}><Pencil className="h-4 w-4" /></Button>}
-                        {can(MODULES.MASTERS, 'delete') && <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(value)} aria-label={`Deactivate ${value.label}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
+                        {can(MODULES.MASTERS, 'delete') && value.isActive && <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(value)} aria-label={`Deactivate ${value.label}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
                       </TableCell>
                     </TableRow>
                   ))}

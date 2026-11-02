@@ -18,6 +18,14 @@ import { listFeedbackQuerySchema, createFeedbackSchema } from "../modules/feedba
 import { listRatingsQuerySchema, rateCaseSchema } from "../modules/ratings/rating.validation.js";
 import { listNotificationsQuerySchema } from "../modules/notifications/notification.validation.js";
 import { listAuditQuerySchema } from "../modules/audit/audit.validation.js";
+import { optionsQuerySchema, createMasterBodySchema, updateMasterBodySchema } from "../modules/masters/masters.validation.js";
+import {
+  listTemplatesQuerySchema,
+  createReportTemplateBodySchema,
+  updateReportTemplateBodySchema,
+  renderTemplateBodySchema,
+} from "../modules/reportTemplates/reportTemplate.validation.js";
+import { createRoleSchema, updateRoleSchema, updateRolePermissionsSchema } from "../modules/roles/roles.validation.js";
 
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const errRef = (name) => ({ $ref: `#/components/responses/${name}` });
@@ -47,7 +55,12 @@ const ENDPOINTS = [
   ["get", "/users/{id}", "Users", "Get a user", { id: true, access: "Permission `users:view`." }],
   ["patch", "/users/{id}", "Users", "Update a user", { id: true, body: updateUserSchema, access: "Permission `users:edit` (Admin)." }],
   ["delete", "/users/{id}", "Users", "Deactivate a user", { id: true, access: "Permission `users:delete` (Admin). Cannot deactivate yourself." }],
-  ["get", "/roles", "Users", "List roles of the institute", { access: "Permission `roles:view`." }],
+  ["get", "/roles", "Roles & permissions", "List roles with their permission matrix and member count", { access: "Permission `roles:view`." }],
+  ["post", "/roles", "Roles & permissions", "Create a custom role", { status: 201, body: createRoleSchema, conflict: true, access: "Permission `roles:create` (Admin). Starts view-only (users, roles and audit excluded); rank must be below your own." }],
+  ["get", "/roles/{id}", "Roles & permissions", "Get a role with its permissions", { id: true, access: "Permission `roles:view`." }],
+  ["patch", "/roles/{id}", "Roles & permissions", "Rename a role, change rank or deactivate it", { id: true, body: updateRoleSchema, conflict: true, access: "Permission `roles:edit`. Only roles below your own; system roles keep their rank." }],
+  ["delete", "/roles/{id}", "Roles & permissions", "Deactivate a custom role", { id: true, conflict: true, access: "Permission `roles:delete`. System roles and roles with members cannot be deleted." }],
+  ["put", "/roles/{id}/permissions", "Roles & permissions", "Replace the permission matrix of a role", { id: true, body: updateRolePermissionsSchema, access: "Permission `roles:edit`. Admin permissions are fixed; you cannot grant what you do not hold. create/edit/delete imply view. Takes effect on the user's next request." }],
 
   // ---- Patients
   ["get", "/patients", "Patients", "List patients", { list: true, query: listPatientsQuerySchema, access: "Permission `patients:view`. Search is case-insensitive." }],
@@ -100,6 +113,24 @@ const ENDPOINTS = [
   ["get", "/dashboard", "Dashboard", "Role-specific dashboard counters", { access: "Payload differs for therapist, supervisor and admin/coordinator." }],
   ["get", "/dashboard/workload", "Dashboard", "Open-case load per therapist and supervisor", { access: "Admin, Coordinator." }],
 
+  // ---- Masters
+  ["get", "/masters/options", "Masters", "Dropdown options for forms", { query: optionsQuerySchema, access: "Any signed-in user. `types` is a comma-separated list of type codes. Response is keyed by code; each option has `label`, `systemValue`, `color` and `value` (what a form should store)." }],
+  ["get", "/masters/types", "Masters", "List master types", { access: "Permission `masters:view`." }],
+  ["get", "/masters/values/{typeCode}", "Masters", "List all values of a master type (incl. inactive)", { access: "Permission `masters:view`. Defaults are created on first use." }],
+  ["post", "/masters/values/{typeCode}", "Masters", "Add a value", { status: 201, body: createMasterBodySchema, conflict: true, access: "Permission `masters:create`. `systemValue` must be one of the type's system values; several labels may map to one system value." }],
+  ["patch", "/masters/values/{id}", "Masters", "Edit, make default, or (re)activate a value", { id: true, body: updateMasterBodySchema, conflict: true, access: "Permission `masters:edit`." }],
+  ["delete", "/masters/values/{id}", "Masters", "Deactivate a value", { id: true, access: "Permission `masters:delete` (Admin). PATCH `isActive: true` restores it." }],
+
+  // ---- Report templates
+  ["get", "/report-templates/variables", "Report templates", "Placeholders usable in template text", { access: "Permission `report_templates:view`." }],
+  ["get", "/report-templates", "Report templates", "List active templates (standard ones are created on first use)", { query: listTemplatesQuerySchema, access: "Permission `report_templates:view`. Returns `{items, reportTypes}`." }],
+  ["post", "/report-templates", "Report templates", "Create a custom template", { status: 201, body: createReportTemplateBodySchema, access: "Permission `report_templates:create` (Admin, Supervisor)." }],
+  ["get", "/report-templates/{id}", "Report templates", "Get a template", { id: true, access: "Permission `report_templates:view`." }],
+  ["patch", "/report-templates/{id}", "Report templates", "Update a template", { id: true, body: updateReportTemplateBodySchema, access: "Permission `report_templates:edit`. Standard templates keep their name and type." }],
+  ["post", "/report-templates/{id}/reset", "Report templates", "Restore a standard template's wording", { id: true, access: "Permission `report_templates:edit`." }],
+  ["post", "/report-templates/{id}/render", "Report templates", "Fill a progress template with a case's data", { id: true, body: renderTemplateBodySchema, access: "Returns `{summary, goalsProgress}` for POST /reports. Nothing is saved." }],
+  ["delete", "/report-templates/{id}", "Report templates", "Deactivate a custom template", { id: true, access: "Permission `report_templates:delete` (Admin). Standard templates cannot be deleted." }],
+
   // ---- Notifications & audit
   ["get", "/notifications", "Notifications", "List my notifications", { list: true, query: listNotificationsQuerySchema, access: "`meta.unreadCount` is included. Live push: Socket.IO event `notification:new`." }],
   ["patch", "/notifications/read-all", "Notifications", "Mark all as read", {}],
@@ -109,7 +140,8 @@ const ENDPOINTS = [
 
 const TAG_DESCRIPTIONS = {
   Auth: "Institute registration, login and session cookies.",
-  Users: "Staff accounts and roles (Admin, Coordinator, Supervisor, Therapist).",
+  Users: "Staff accounts.",
+  "Roles & permissions": "Configurable RBAC: roles and the view/create/edit/delete matrix per module.",
   Patients: "Patient registry.",
   Cases: "Therapy cases: registration, allocation, closure.",
   "Therapy plans": "Goals and activities written by the therapist, reviewed by the supervisor.",
@@ -117,6 +149,8 @@ const TAG_DESCRIPTIONS = {
   "Progress reports": "Report after at least 10 sessions, evaluated by the supervisor.",
   "Feedback & ratings": "Supervisor feedback and clinical ratings.",
   Dashboard: "Role-specific counters and workload.",
+  Masters: "Configurable dropdown values mapped to fixed system values.",
+  "Report templates": "Section-based skeletons for progress reports with {{placeholders}}.",
   Notifications: "In-app notifications.",
   Audit: "Audit trail.",
 };

@@ -539,7 +539,7 @@ model Master {
   institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
   createdBy  User?     @relation("MasterCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([instituteId, typeCode, systemValue])
+  @@index([instituteId, typeCode, systemValue])
   @@index([instituteId, typeCode])
   @@index([instituteId, isActive])
   @@map("masters")
