@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import { useLiveNotifications } from "@/hooks/useLiveNotifications";
+import { ChatProvider } from "@/context/ChatContext";
 
 const TITLES = [
   { match: /^\/$/, title: "Dashboard" },
@@ -18,6 +19,7 @@ const TITLES = [
   { match: /^\/report-templates/, title: "Report Templates" },
   { match: /^\/audit-logs/, title: "Audit Log" },
   { match: /^\/notifications/, title: "Notifications" },
+  { match: /^\/chat/, title: "Chat" },
   { match: /^\/settings/, title: "My Profile" },
 ];
 
@@ -25,7 +27,7 @@ function useTitle(pathname) {
   return TITLES.find((t) => t.match.test(pathname))?.title || "VaniUpchar";
 }
 
-export default function AppLayout() {
+function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const title = useTitle(location.pathname);
@@ -53,5 +55,14 @@ export default function AppLayout() {
         </main>
       </div>
     </div>
+  );
+}
+
+// ChatProvider owns the Socket.IO connection (presence, chat events), so it wraps the whole shell.
+export default function AppLayout() {
+  return (
+    <ChatProvider>
+      <AppShell />
+    </ChatProvider>
   );
 }

@@ -12,18 +12,21 @@ import {
   Bell,
   AudioLines,
   FileSpreadsheet,
+  ShieldCheck,
   Database,
-  ShieldCheck
+  MessagesSquare,
 } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { MODULES } from "@/constants/modules";
 import { cn } from "@/lib/utils";
+import { useChat } from "@/context/ChatContext";
 
 const NAV_GROUPS = [
   {
     label: "Overview",
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard, module: MODULES.DASHBOARD },
+      { to: "/chat", label: "Chat", icon: MessagesSquare, module: MODULES.CHAT, badge: "chat" },
       { to: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
@@ -46,15 +49,16 @@ const NAV_GROUPS = [
     label: "Administration",
     items: [
       { to: "/users", label: "Staff", icon: Users, module: MODULES.USERS },
+      { to: "/roles", label: "Roles & Permissions", icon: ShieldCheck, module: MODULES.ROLES },
       { to: "/audit-logs", label: "Audit Log", icon: ScrollText, module: MODULES.AUDIT },
       { label: 'Masters', to: '/masters', icon: Database, module: MODULES.MASTERS },
-      { to: "/roles", label: "Roles & Permissions", icon: ShieldCheck, module: MODULES.ROLES },
     ],
   },
 ];
 
 export default function Sidebar({ onNavigate }) {
   const { can } = usePermission();
+  const { unreadTotal } = useChat();
 
   return (
     <aside className="flex h-full w-64 shrink-0 flex-col border-r border-border bg-card">
@@ -95,6 +99,11 @@ export default function Sidebar({ onNavigate }) {
                         {isActive ? <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" /> : null}
                         <item.icon className="h-4 w-4 shrink-0" />
                         {item.label}
+                        {item.badge === "chat" && unreadTotal > 0 ? (
+                          <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+                            {unreadTotal > 99 ? "99+" : unreadTotal}
+                          </span>
+                        ) : null}
                       </>
                     )}
                   </NavLink>
@@ -125,6 +134,11 @@ export default function Sidebar({ onNavigate }) {
                         {isActive ? <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" /> : null}
                         <item.icon className="h-4 w-4 shrink-0" />
                         {item.label}
+                        {item.badge === "chat" && unreadTotal > 0 ? (
+                          <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+                            {unreadTotal > 99 ? "99+" : unreadTotal}
+                          </span>
+                        ) : null}
                       </>
                     )}
                   </NavLink>

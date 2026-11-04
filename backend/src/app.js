@@ -22,6 +22,7 @@ import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import auditRoutes from "./modules/audit/audit.routes.js";
 import masterRoutes from './modules/masters/masters.routes.js';
 import reportTemplateRoutes from './modules/reportTemplates/reportTemplate.routes.js';
+import chatRoutes from "./modules/chat/chat.routes.js";
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use('/api/masters', masterRoutes);
 app.use('/api/report-templates', reportTemplateRoutes);
+app.use("/api/chat", chatRoutes);
 
 /**
  * 404 + GLOBAL ERROR HANDLER

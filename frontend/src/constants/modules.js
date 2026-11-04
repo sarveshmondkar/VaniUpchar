@@ -15,6 +15,7 @@ export const MODULES = {
   DASHBOARD: "dashboard",
   MASTERS: "masters",
   REPORT_TEMPLATES: "report_templates",
+  CHAT: "chat",
 };
 
 export const MODULE_LIST = Object.values(MODULES);
@@ -34,6 +35,7 @@ export const MODULE_LABELS = {
   dashboard: "Dashboard",
   masters: "Masters",
   report_templates: "Report templates",
+  chat: "Chat",
 };
 
 export const ROLE_CODES = {

@@ -16,6 +16,7 @@ export const MODULES = {
   DASHBOARD: "dashboard",
   MASTERS: "masters",
   REPORT_TEMPLATES: "report_templates",
+  CHAT: "chat",
 };
 
 export const MODULE_LIST = Object.values(MODULES);
@@ -32,6 +33,8 @@ const VIEW = perm(true);
 const FULL = perm(true, true, true, true);
 const NO_DELETE = perm(true, true, true, false);
 const VIEW_EDIT = perm(true, false, true, false);
+// Chat: everyone can read and send (create = send / upload). Edit/delete are unused.
+const CHAT = perm(true, true, false, false);
 
 // Default permission matrix applied when an institute is created.
 const MATRIX = {
@@ -53,6 +56,7 @@ const MATRIX = {
     dashboard: VIEW,
     masters: NO_DELETE,
     report_templates: VIEW,
+    chat: CHAT,
   },
 
   // Reviews plans + reports, gives feedback and clinical ratings.
@@ -71,6 +75,7 @@ const MATRIX = {
     dashboard: VIEW,
     masters: VIEW,
     report_templates: NO_DELETE,
+    chat: CHAT,
   },
 
   // (Student) therapist: writes plans, logs sessions, writes progress reports.
@@ -89,6 +94,7 @@ const MATRIX = {
     dashboard: VIEW,
     masters: VIEW,
     report_templates: VIEW,
+    chat: CHAT,
   },
 };
 

@@ -45,7 +45,8 @@ export async function createRole(instituteId, actingUser, payload) {
   const role = await prisma.$transaction(async (tx) => {
     const created = await tx.role.create({ data: { instituteId, name: payload.name, code: payload.code, rank, isSystem: false } });
     await tx.rolePermission.createMany({
-      data: MODULE_LIST.map((module) => ({ roleId: created.id, module, canView: !SENSITIVE_MODULES.includes(module) })),
+      data: MODULE_LIST.map((module) => ({ roleId: created.id, module, canView: !SENSITIVE_MODULES.includes(module),
+      canCreate: module === "chat" })),
     });
     return created;
   });

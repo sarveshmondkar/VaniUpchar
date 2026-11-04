@@ -39,6 +39,11 @@ export const env = {
     ssl: toBool(process.env.DB_SSL, false),
   },
 
+  chat: {
+    uploadDir: process.env.CHAT_UPLOAD_DIR || "uploads/chat",
+    maxUploadMb: Number(process.env.CHAT_MAX_UPLOAD_MB) || 10,
+  },
+
   jwt: {
     accessSecret: required("JWT_ACCESS_SECRET", "dev_access_secret"),
     refreshSecret: required("JWT_REFRESH_SECRET", "dev_refresh_secret"),

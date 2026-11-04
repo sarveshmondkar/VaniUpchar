@@ -13,6 +13,7 @@ import PermissionGuard from "@/components/layout/PermissionGuard";
 import Login from "@/pages/auth/Login";
 import Register from "@/pages/auth/Register";
 import Dashboard from "@/pages/dashboard/Dashboard";
+import ChatPage from "@/pages/chat/ChatPage";
 import PatientsList from "@/pages/patients/PatientsList";
 import PatientDetail from "@/pages/patients/PatientDetail";
 import CasesList from "@/pages/cases/CasesList";
@@ -78,6 +79,7 @@ export default function App() {
                 <Route path="/roles" element={guard(MODULES.ROLES, <RolesList />)} />
                 <Route path="/report-templates" element={guard(MODULES.REPORT_TEMPLATES, <ReportTemplatesPage />)} />
                 <Route path="/audit-logs" element={guard(MODULES.AUDIT, <AuditLogsList />)} />
+                <Route path="/chat" element={guard(MODULES.CHAT, <ChatPage />)} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />
               </Route>

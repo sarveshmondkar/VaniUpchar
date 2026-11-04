@@ -26,6 +26,14 @@ import {
   renderTemplateBodySchema,
 } from "../modules/reportTemplates/reportTemplate.validation.js";
 import { createRoleSchema, updateRoleSchema, updateRolePermissionsSchema } from "../modules/roles/roles.validation.js";
+import {
+  listChatUsersQuerySchema,
+  startConversationSchema,
+  listMessagesQuerySchema,
+  sendMessageSchema,
+  uploadQuerySchema,
+  downloadQuerySchema,
+} from "../modules/chat/chat.validation.js";
 
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const errRef = (name) => ({ $ref: `#/components/responses/${name}` });
@@ -135,6 +143,18 @@ const ENDPOINTS = [
   ["get", "/notifications", "Notifications", "List my notifications", { list: true, query: listNotificationsQuerySchema, access: "`meta.unreadCount` is included. Live push: Socket.IO event `notification:new`." }],
   ["patch", "/notifications/read-all", "Notifications", "Mark all as read", {}],
   ["patch", "/notifications/{id}/read", "Notifications", "Mark one as read", { id: true }],
+    // ---- Chat
+  ["get", "/chat/users", "Chat", "Everyone I can chat with (\"All\" tab)", { query: listChatUsersQuerySchema, access: "Permission `chat:view`. Active staff of my institute, online first. Each row has `online`, `lastSeenAt`, `conversationId` and `unreadCount`." }],
+  ["get", "/chat/conversations", "Chat", "Recent conversations (\"Recent\" tab)", { access: "Permission `chat:view`. Only conversations with at least one message, newest first, with `lastMessage.preview` and `unreadCount`." }],
+  ["get", "/chat/unread-count", "Chat", "Total unread messages", { access: "Permission `chat:view`. Used for the sidebar badge." }],
+  ["post", "/chat/conversations", "Chat", "Open (or create) the chat with a user", { body: startConversationSchema, access: "Permission `chat:create`. Idempotent: the same pair always gets the same conversation." }],
+  ["get", "/chat/conversations/{id}", "Chat", "Get one conversation with its peer", { id: true, access: "Participants only." }],
+  ["get", "/chat/conversations/{id}/messages", "Chat", "Messages, oldest to newest within the page", { id: true, query: listMessagesQuerySchema, access: "Participants only. Pass `meta.nextCursor` as `cursor` to load older messages. `meta.peerLastReadAt` drives read ticks." }],
+  ["post", "/chat/conversations/{id}/messages", "Chat", "Send a message (text and/or uploaded files)", { id: true, status: 201, body: sendMessageSchema, access: "Permission `chat:create`. `attachmentIds` come from POST /chat/uploads. Pushes `chat:message` and a bell notification to the other person." }],
+  ["post", "/chat/conversations/{id}/read", "Chat", "Mark the conversation as read", { id: true, access: "Participants only. Also clears its bell notification and pushes `chat:read`." }],
+  ["delete", "/chat/messages/{id}", "Chat", "Delete one of my messages", { id: true, access: "Sender only (soft delete). Pushes `chat:deleted`." }],
+  ["post", "/chat/uploads", "Chat", "Upload a file to attach to a message", { status: 201, query: uploadQuerySchema, access: "Permission `chat:create`. Send the raw file as the body with `Content-Type: application/octet-stream` and the name in `?fileName=`. Max size `CHAT_MAX_UPLOAD_MB` (10). Allowed: jpg, png, gif, webp, pdf, doc(x), xls(x), ppt(x), txt, csv, zip, mp3, wav, m4a. Content is checked against the extension." }],
+  ["get", "/chat/attachments/{id}/download", "Chat", "Download / view an attachment", { id: true, query: downloadQuerySchema, access: "Participants only. Images and PDFs open inline unless `?download=1`." }],
   ["get", "/audit-logs", "Audit", "List audit logs", { list: true, query: listAuditQuerySchema, access: "Admin only." }],
 ];
 
@@ -153,6 +173,7 @@ const TAG_DESCRIPTIONS = {
   "Report templates": "Section-based skeletons for progress reports with {{placeholders}}.",
   Notifications: "In-app notifications.",
   Audit: "Audit trail.",
+  Chat: "One-to-one staff chat with files, presence and live delivery over Socket.IO (events: `chat:message`, `chat:read`, `chat:deleted`, `chat:typing`, `presence:snapshot`, `presence:update`).",
 };
 
 function buildOperation(method, path, tag, summary, opts) {

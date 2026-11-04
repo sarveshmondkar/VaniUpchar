@@ -19,3 +19,6 @@ npm-debug.log*
 # Build/misc
 dist/
 build/
+
+# Chat
+uploads/

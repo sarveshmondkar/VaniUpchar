@@ -124,6 +124,7 @@ model User {
   isActive        Boolean   @default(true)
   lastLogin       DateTime?
   refreshTokenHash String?
+  lastSeenAt      DateTime? // last time the user's final chat/socket connection closed
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -152,6 +153,10 @@ model User {
   auditLogs           AuditLog[]
   mastersCreated      Master[]             @relation("MasterCreatedBy")
   reportTemplatesCreated ReportTemplate[] @relation("ReportTemplateCreatedBy")
+  chatsAsA            ChatConversation[]   @relation("ChatUserA")
+  chatsAsB            ChatConversation[]   @relation("ChatUserB")
+  chatMessagesSent    ChatMessage[]        @relation("ChatMessageSender")
+  chatUploads         ChatAttachment[]     @relation("ChatAttachmentUploader")
 
   @@index([instituteId])
   @@index([roleId])
@@ -568,4 +573,70 @@ model ReportTemplate {
   @@index([instituteId, reportType])
   @@index([instituteId, isActive])
   @@map("report_templates")
+}
+
+// ---------------------------------------------------------------------------
+// Chat — one-to-one conversations between two users of the same institute.
+// userAId < userBId (sorted) so a pair has exactly one conversation.
+// ---------------------------------------------------------------------------
+model ChatConversation {
+  id          String @id @default(uuid())
+  instituteId String
+  userAId     String
+  userBId     String
+
+  lastMessageAt   DateTime?
+  userALastReadAt DateTime?
+  userBLastReadAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userA    User          @relation("ChatUserA", fields: [userAId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  userB    User          @relation("ChatUserB", fields: [userBId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages ChatMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([instituteId])
+  @@index([userAId, lastMessageAt])
+  @@index([userBId, lastMessageAt])
+  @@map("chat_conversations")
+}
+
+model ChatMessage {
+  id             String  @id @default(uuid())
+  conversationId String
+  senderId       String
+  body           String? @db.Text
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sender       User             @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attachments  ChatAttachment[]
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+model ChatAttachment {
+  id          String  @id @default(uuid())
+  instituteId String
+  uploaderId  String
+  messageId   String? // null until the message that carries it is sent
+  fileName    String
+  mimeType    String
+  size        Int
+  kind        String // IMAGE | FILE
+  storageKey  String // file name inside CHAT_UPLOAD_DIR
+
+  createdAt DateTime @default(now())
+
+  uploader User         @relation("ChatAttachmentUploader", fields: [uploaderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  message  ChatMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([messageId])
+  @@index([uploaderId, messageId])
+  @@map("chat_attachments")
 }
