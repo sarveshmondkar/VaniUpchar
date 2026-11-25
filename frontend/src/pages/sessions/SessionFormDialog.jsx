@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { sessionsApi } from "@/api/sessions.api";
+import { casesApi } from "@/api/cases.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { cleanPayload, toDateInputValue, titleCase } from "@/lib/utils";
-import { SESSION_STATUSES } from "@/constants/modules";
+import { SESSION_STATUSES, CUE_LEVELS } from "@/constants/modules";
 import CasePicker from "@/components/common/CasePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ const emptyForm = () => ({ caseId: "", sessionDate: today(), durationMinutes: ""
 export default function SessionFormDialog({ open, onOpenChange, session, caseId, caseLabel, readOnly = false }) {
   const [form, setForm] = useState(emptyForm());
   const [caseName, setCaseName] = useState("");
+  const [measures, setMeasures] = useState({}); // goalId -> { trials, correct, cueLevel }
   const queryClient = useQueryClient();
   const isEdit = !!session;
 
@@ -37,13 +39,33 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
         homeAssignment: session.homeAssignment || "",
       });
       setCaseName(session.case?.caseNumber || "");
+      setMeasures(Object.fromEntries((session.measures || []).map((m) => [m.goalId, { trials: m.trials, correct: m.correct, cueLevel: m.cueLevel || "" }])));
     } else {
       setForm({ ...emptyForm(), caseId: caseId || "" });
       setCaseName(caseLabel || "");
+      setMeasures({});
     }
   }, [open, session, caseId, caseLabel]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const updateMeasure = (goalId, patch) => setMeasures((m) => ({ ...m, [goalId]: { trials: "", correct: "", cueLevel: "", ...m[goalId], ...patch } }));
+
+  // Goals of the plan this session belongs to (the current approved plan for a new session).
+  const { data: progress = [] } = useQuery({
+    queryKey: ["case-progress", form.caseId],
+    queryFn: () => casesApi.progress(form.caseId),
+    enabled: open && !!form.caseId,
+  });
+  const goals = progress.filter((g) => (session ? g.planId === session.planId : g.isCurrentPlan));
+  const showMeasures = goals.length > 0 && (isEdit || form.status === "COMPLETED");
+
+  const buildMeasures = () =>
+    goals
+      .filter((g) => measures[g.id]?.trials !== "" && measures[g.id]?.trials !== undefined)
+      .map((g) => {
+        const m = measures[g.id];
+        return cleanPayload({ goalId: g.id, trials: Number(m.trials), correct: Number(m.correct || 0), cueLevel: m.cueLevel });
+      });
 
   const mutation = useMutation({
     mutationFn: (payload) => {
@@ -56,7 +78,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
     onSuccess: (saved) => {
       toast.success(isEdit ? "Session updated" : `Session #${saved.sessionNumber} logged`);
       if (saved.reportDue) toast.info("10 sessions reached — a progress report is now due.");
-      ["sessions", "session", "cases", "case", "dashboard"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      ["sessions", "session", "cases", "case", "dashboard", "case-progress"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       onOpenChange(false);
     },
     onError: (err) => toast.error(extractErrorMessage(err)),
@@ -66,6 +88,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
     e.preventDefault();
     if (!form.caseId) return toast.error("Please select a case");
     const payload = cleanPayload({ ...form, durationMinutes: form.durationMinutes === "" ? "" : Number(form.durationMinutes) });
+    if (showMeasures) payload.measures = buildMeasures(); // on edit this replaces the saved measures
     mutation.mutate(payload);
   }
 
@@ -109,6 +132,45 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
                   {SESSION_STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}
                 </SelectContent>
               </Select>
+            </div>
+          )}
+          {showMeasures && (
+            <div className="col-span-2 space-y-2 rounded-xl border border-border p-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Goal data</p>
+                <p className="text-xs text-muted-foreground">Leave trials empty for goals not worked on in this session.</p>
+              </div>
+              {goals.map((g, i) => {
+                const m = measures[g.id] || {};
+                const accuracy = m.trials > 0 && m.correct !== "" ? Math.round((Number(m.correct) / Number(m.trials)) * 100) : null;
+                return (
+                  <div key={g.id} className="grid grid-cols-2 items-end gap-2 rounded-lg bg-secondary/30 p-2 sm:grid-cols-12">
+                    <p className="col-span-2 text-sm sm:col-span-12">
+                      <span className="font-medium">Goal {i + 1}:</span> {g.description}
+                      {g.targetPercent != null ? <span className="text-muted-foreground"> (target {g.targetPercent}%)</span> : null}
+                    </p>
+                    <div className="space-y-1 sm:col-span-3">
+                      <Label htmlFor={`trials-${g.id}`} className="text-xs">Trials</Label>
+                      <Input id={`trials-${g.id}`} type="number" min={1} max={500} disabled={readOnly} value={m.trials ?? ""} onChange={(e) => updateMeasure(g.id, { trials: e.target.value })} />
+                    </div>
+                    <div className="space-y-1 sm:col-span-3">
+                      <Label htmlFor={`correct-${g.id}`} className="text-xs">Correct</Label>
+                      <Input id={`correct-${g.id}`} type="number" min={0} max={m.trials || 500} required={m.trials !== "" && m.trials !== undefined} disabled={readOnly} value={m.correct ?? ""} onChange={(e) => updateMeasure(g.id, { correct: e.target.value })} />
+                    </div>
+                    <div className="space-y-1 sm:col-span-4">
+                      <Label className="text-xs">Cue level</Label>
+                      <Select disabled={readOnly} value={m.cueLevel || "NONE"} onValueChange={(v) => updateMeasure(g.id, { cueLevel: v === "NONE" ? "" : v })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="NONE">Not recorded</SelectItem>
+                          {CUE_LEVELS.map((c) => (<SelectItem key={c} value={c}>{titleCase(c)}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <p className="text-right text-sm font-semibold tabular-nums sm:col-span-2" aria-live="polite">{accuracy !== null ? `${accuracy}%` : "—"}</p>
+                  </div>
+                );
+              })}
             </div>
           )}
           <div className="col-span-2 space-y-1.5">

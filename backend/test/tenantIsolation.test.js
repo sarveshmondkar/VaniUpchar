@@ -59,6 +59,7 @@ describe("tenant isolation", () => {
       `/api/cases/${B.case}`,
       `/api/cases/${B.case}/allocations`,
       `/api/cases/${B.case}/timeline`,
+      `/api/cases/${B.case}/progress`,
       `/api/plans/${B.plan}`,
       `/api/sessions/${B.session}`,
       `/api/reports/${B.report}`,

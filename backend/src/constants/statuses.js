@@ -34,6 +34,8 @@ export const REPORT_STATUS = {
 export const REPORT_SESSION_THRESHOLD = 10;
 
 export const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
+// Level of clinician support (cueing) needed for a response.
+export const CUE_LEVELS = ["INDEPENDENT", "MINIMAL", "MODERATE", "MAXIMAL"];
 export const SESSION_STATUS = ["COMPLETED", "CANCELLED", "MISSED"];
 export const REPORT_RECOMMENDATIONS = ["CONTINUE", "MODIFY_PLAN", "DISCHARGE", "REFER"];
 export const FEEDBACK_ENTITY_TYPES = ["PLAN", "REPORT", "SESSION", "GENERAL"];

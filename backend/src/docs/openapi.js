@@ -87,6 +87,7 @@ const ENDPOINTS = [
   ["post", "/cases/{id}/close", "Cases", "Close a case as IMPROVED or DISCONTINUED", { id: true, body: closeCaseSchema, conflict: true, access: "Permission `cases:edit` (Admin, Supervisor of the case). A reason is required to discontinue." }],
   ["get", "/cases/{id}/allocations", "Cases", "Allocation history of a case", { id: true, access: "Role-scoped." }],
   ["get", "/cases/{id}/timeline", "Cases", "Chronological case file", { id: true, access: "Plans, sessions, reports and feedback, newest first." }],
+  ["get", "/cases/{id}/progress", "Cases", "Goal-by-goal outcome data", { id: true, access: "Baseline/target per goal and accuracy per session, across approved plan versions." }],
 
   // ---- Therapy plans
   ["get", "/plans", "Therapy plans", "List therapy plans", { list: true, query: listPlansQuerySchema, access: "Role-scoped." }],

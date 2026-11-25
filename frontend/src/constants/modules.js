@@ -50,6 +50,8 @@ export const CASE_TYPES = ["ARTICULATION", "FLUENCY", "LANGUAGE", "VOICE", "HEAR
 export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
 export const GENDERS = ["MALE", "FEMALE", "OTHER"];
 export const SESSION_STATUSES = ["COMPLETED", "CANCELLED", "MISSED"];
+// Level of clinician support (cueing) needed for a response.
+export const CUE_LEVELS = ["INDEPENDENT", "MINIMAL", "MODERATE", "MAXIMAL"];
 export const REPORT_RECOMMENDATIONS = ["CONTINUE", "MODIFY_PLAN", "DISCHARGE", "REFER"];
 export const FEEDBACK_ENTITY_TYPES = ["GENERAL", "PLAN", "REPORT", "SESSION"];
 

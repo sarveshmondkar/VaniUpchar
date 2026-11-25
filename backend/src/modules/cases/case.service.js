@@ -5,7 +5,7 @@ import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyCaseAllocated, notifyCaseClosed } from "../../utils/notify.js";
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
-import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD, REPORT_STATUS } from "../../constants/statuses.js";
+import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
 
 // True when an active case has enough sessions for the next progress report.
 export const REPORT_DUE_WHERE = {
@@ -300,4 +300,48 @@ export async function getTimeline(instituteId, user, caseId) {
     ...feedback.map((f) => ({ type: "FEEDBACK", at: f.createdAt, ...f })),
   ];
   return events.sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+
+// Goal-by-goal outcome data: baseline and target from the plan, then accuracy per session.
+// Covers every approved plan version, so data stays readable after a plan is revised.
+export async function getProgress(instituteId, user, caseId) {
+  await findScopedCase(instituteId, user, caseId);
+  const plans = await prisma.therapyPlan.findMany({
+    where: { caseId, instituteId, status: PLAN_STATUS.APPROVED },
+    orderBy: { version: "desc" },
+    select: {
+      id: true,
+      version: true,
+      goals: {
+        orderBy: { order: "asc" },
+        include: {
+          measures: {
+            where: { session: { deletedAt: null } },
+            include: { session: { select: { sessionNumber: true, sessionDate: true } } },
+            orderBy: { session: { sessionNumber: "asc" } },
+          },
+        },
+      },
+    },
+  });
+
+  return plans.flatMap((plan, i) =>
+    plan.goals
+      // Older plan versions only matter where they hold data.
+      .filter((g) => i === 0 || g.measures.length)
+      .map(({ measures, planId: _p, ...goal }) => ({
+        ...goal,
+        planId: plan.id,
+        planVersion: plan.version,
+        isCurrentPlan: i === 0,
+        points: measures.map((m) => ({
+          sessionNumber: m.session.sessionNumber,
+          sessionDate: m.session.sessionDate,
+          trials: m.trials,
+          correct: m.correct,
+          accuracy: Math.round((m.correct / m.trials) * 100),
+          cueLevel: m.cueLevel,
+        })),
+      })),
+  );
 }

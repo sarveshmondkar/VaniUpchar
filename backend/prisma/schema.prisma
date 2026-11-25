@@ -327,8 +327,15 @@ model TherapyGoal {
   targetDate  DateTime?
   order       Int       @default(0)
 
-  plan       TherapyPlan       @relation(fields: [planId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Measurable outcome: accuracy % at baseline and the % that means the goal is met.
+  baselinePercent   Int?
+  targetPercent     Int?
+  measurementMethod String? // e.g. "% correct productions in 10 word-level trials"
+  cueLevel          String? // INDEPENDENT | MINIMAL | MODERATE | MAXIMAL — support level the target applies to
+
+  plan       TherapyPlan          @relation(fields: [planId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   activities TherapyActivity[]
+  measures   SessionGoalMeasure[]
 
   @@index([planId])
   @@map("therapy_goals")
@@ -378,11 +385,31 @@ model TherapySession {
   case      Case        @relation(fields: [caseId], references: [id], onUpdate: NoAction)
   plan      TherapyPlan @relation(fields: [planId], references: [id], onUpdate: NoAction)
   createdBy User        @relation("SessionCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  measures  SessionGoalMeasure[]
 
   @@unique([caseId, sessionNumber])
   @@index([caseId])
   @@index([instituteId])
   @@map("therapy_sessions")
+}
+
+// Per-goal data captured in a session: trials attempted and how many were correct.
+model SessionGoalMeasure {
+  id        String  @id @default(uuid())
+  sessionId String
+  goalId    String
+  trials    Int
+  correct   Int
+  cueLevel  String? // INDEPENDENT | MINIMAL | MODERATE | MAXIMAL
+  notes     String? @db.Text
+
+  session TherapySession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // NoAction: an approved plan's goals are clinical history and must not disappear while data points at them.
+  goal    TherapyGoal    @relation(fields: [goalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([sessionId, goalId])
+  @@index([goalId])
+  @@map("session_goal_measures")
 }
 
 // ============================================================

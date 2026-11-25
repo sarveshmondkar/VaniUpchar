@@ -113,6 +113,15 @@ export default function PlanDetail() {
                 </div>
               </CardHeader>
               <CardContent>
+                {goal.baselinePercent != null || goal.targetPercent != null || goal.measurementMethod ? (
+                  <div className="mb-3 rounded-lg border border-border px-3 py-2 text-sm">
+                    <span className="font-medium">
+                      {goal.baselinePercent ?? "—"}% → {goal.targetPercent ?? "—"}%
+                    </span>
+                    {goal.cueLevel ? <span className="text-muted-foreground"> · {titleCase(goal.cueLevel)} cues</span> : null}
+                    {goal.measurementMethod ? <p className="mt-0.5 text-xs text-muted-foreground">{goal.measurementMethod}</p> : null}
+                  </div>
+                ) : null}
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Activities</p>
                 <ul className="space-y-2">
                   {goal.activities.map((a) => (

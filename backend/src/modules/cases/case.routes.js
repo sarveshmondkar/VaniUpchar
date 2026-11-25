@@ -21,6 +21,7 @@ router.get("/", requirePermission(MODULES.CASES, "view"), validate({ query: list
 router.get("/:id", requirePermission(MODULES.CASES, "view"), validate({ params: idParamSchema }), controller.getCase);
 router.get("/:id/allocations", requirePermission(MODULES.CASES, "view"), validate({ params: idParamSchema }), controller.listAllocations);
 router.get("/:id/timeline", requirePermission(MODULES.CASES, "view"), validate({ params: idParamSchema }), controller.getTimeline);
+router.get("/:id/progress", requirePermission(MODULES.CASES, "view"), validate({ params: idParamSchema }), controller.getProgress);
 router.post("/", requirePermission(MODULES.CASES, "create"), validate({ body: createCaseSchema }), controller.createCase);
 router.patch(
   "/:id",
