@@ -1,0 +1,55 @@
+# Render Blueprint: New → Blueprint → pick this repo. Creates Postgres, the API and the web app.
+# After the first deploy, set CORS_ORIGIN on the API to the web app's https URL if its name differs,
+# and fill in the S3_* values (Render disks are wiped on every deploy, so uploads must go to a bucket).
+databases:
+  - name: vaniupchar-db
+    plan: free
+    databaseName: vaniupchar
+    user: vaniupchar
+
+services:
+  - type: web
+    name: vaniupchar-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: vaniupchar-db, property: connectionString }
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://vaniupchar-web.onrender.com
+      # Render's load balancer + the web app's nginx.
+      - key: TRUST_PROXY
+        value: "2"
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: SWAGGER_ENABLED
+        value: "true"
+      # Public demo: loads the demo institute on start. Login password is DEMO_SEED_PASSWORD.
+      - key: SEED_DEMO
+        value: "true"
+      - key: DEMO_SEED_PASSWORD
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+
+  - type: web
+    name: vaniupchar-web
+    runtime: docker
+    rootDir: frontend
+    plan: free
+    envVars:
+      # nginx proxies /api and /socket.io here over Render's private network, so the browser sees one origin.
+      - key: API_UPSTREAM
+        fromService: { type: web, name: vaniupchar-api, property: hostport }

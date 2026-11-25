@@ -5,22 +5,23 @@ import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyCaseAllocated, notifyCaseClosed } from "../../utils/notify.js";
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
-import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
+import { getRules } from "../institute/institute.service.js";
+import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
 
-// True when an active case has enough sessions for the next progress report.
-export const REPORT_DUE_WHERE = {
+// True when an active case has enough sessions (the institute's threshold) for the next progress report.
+export const reportDueWhere = (threshold) => ({
   status: CASE_STATUS.ACTIVE,
-  sessionsSinceLastReport: { gte: REPORT_SESSION_THRESHOLD },
+  sessionsSinceLastReport: { gte: threshold },
   reports: { none: { status: REPORT_STATUS.SUBMITTED } },
-};
+});
 export const SUBMITTED_REPORT_INCLUDE = { where: { status: REPORT_STATUS.SUBMITTED }, select: { id: true }, take: 1 };
 
-const withReportDue = ({ reports, ...c }) => {
+const withReportDue = (threshold) => ({ reports, ...c }) => {
   const underReview = (reports?.length || 0) > 0;
   return {
     ...c,
     reportUnderReview: underReview,
-    reportDue: c.status === CASE_STATUS.ACTIVE && c.sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD && !underReview,
+    reportDue: c.status === CASE_STATUS.ACTIVE && c.sessionsSinceLastReport >= threshold && !underReview,
   };
 };
 
@@ -33,6 +34,7 @@ const CASE_LIST_INCLUDE = {
 
 export async function listCases(instituteId, user, query) {
   const { page, pageSize, skip, take } = getPagination(query);
+  const { reportSessionThreshold } = await getRules(instituteId);
   const orderBy = getSorting(query, ["caseNumber", "createdAt", "allocatedAt", "status", "priority"]);
 
   let statusFilter = {};
@@ -50,7 +52,7 @@ export async function listCases(instituteId, user, query) {
     ...(query.supervisorId ? { supervisorId: query.supervisorId } : {}),
     ...(query.caseType ? { caseType: query.caseType } : {}),
     ...(query.priority ? { priority: query.priority } : {}),
-    ...(query.reportDue === "true" ? REPORT_DUE_WHERE : {}),
+    ...(query.reportDue === "true" ? reportDueWhere(reportSessionThreshold) : {}),
     ...(query.search
       ? {
           OR: [
@@ -67,7 +69,7 @@ export async function listCases(instituteId, user, query) {
     prisma.case.count({ where }),
   ]);
 
-  return { items: items.map(withReportDue), page, pageSize, totalItems,  };
+  return { items: items.map(withReportDue(reportSessionThreshold)), page, pageSize, totalItems };
 }
 
 export async function getCase(instituteId, user, id) {
@@ -82,7 +84,8 @@ export async function getCase(instituteId, user, id) {
     },
   });
   if (!caseRecord) throw ApiError.notFound("Case not found");
-  return withReportDue(caseRecord);
+  const { reportSessionThreshold } = await getRules(instituteId);
+  return withReportDue(reportSessionThreshold)(caseRecord);
 }
 
 export async function createCase(instituteId, actingUser, payload) {

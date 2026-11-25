@@ -4,7 +4,8 @@ import { getPagination, getSorting } from "../../utils/queryHelpers.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
 import { scopeForUser, findScopedCase, assertCaseTherapist, assertCaseSupervisor } from "../../utils/caseAccess.js";
-import { CASE_STATUS, REPORT_STATUS, OPEN_REPORT_STATUSES, REPORT_SESSION_THRESHOLD } from "../../constants/statuses.js";
+import { getRules } from "../institute/institute.service.js";
+import { CASE_STATUS, REPORT_STATUS, OPEN_REPORT_STATUSES } from "../../constants/statuses.js";
 import { computeGoalOutcomes, computeAttendance, formatGoalOutcomes } from "../../utils/goalOutcomes.js";
 
 // What the supervisor reviews is frozen; drafts and returned reports show live data.
@@ -97,9 +98,10 @@ export async function createReport(instituteId, actingUser, { caseId, ...fields 
     orderBy: { sessionNumber: "asc" },
     select: { sessionNumber: true },
   });
-  if (completed.length < REPORT_SESSION_THRESHOLD) {
+  const { reportSessionThreshold } = await getRules(instituteId);
+  if (completed.length < reportSessionThreshold) {
     throw ApiError.badRequest(
-      `A progress report needs at least ${REPORT_SESSION_THRESHOLD} completed sessions since the last report (${completed.length} so far)`
+      `A progress report needs at least ${reportSessionThreshold} completed sessions since the last report (${completed.length} so far)`
     );
   }
 
@@ -225,7 +227,7 @@ export async function reviewReport(instituteId, actingUser, id, { decision, rema
 
     let remainingCount = null;
     if (decision === REPORT_STATUS.APPROVED) {
-      // Start the next 10-session cycle from sessions logged after this report.
+      // Start the next report cycle from sessions logged after this report.
       remainingCount = await tx.therapySession.count({
         where: { caseId: existing.caseId, deletedAt: null, status: "COMPLETED", sessionNumber: { gt: existing.toSession } },
       });
@@ -272,7 +274,7 @@ export async function reviewReport(instituteId, actingUser, id, { decision, rema
   });
 
   // Sessions logged while the report was in review may already make the next one due.
-  if (remaining !== null && remaining >= REPORT_SESSION_THRESHOLD) {
+  if (remaining !== null && remaining >= (await getRules(instituteId)).reportSessionThreshold) {
     await notifyUsers({
       instituteId,
       userIds: [existing.case.therapistId, existing.case.supervisorId],

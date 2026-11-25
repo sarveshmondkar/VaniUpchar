@@ -30,6 +30,7 @@ import UsersList from "@/pages/users/UsersList";
 import AuditLogsList from "@/pages/audit/AuditLogsList";
 import NotificationsPage from "@/pages/notifications/NotificationsPage";
 import ProfilePage from "@/pages/settings/ProfilePage";
+import InstituteRulesPage from "@/pages/settings/InstituteRulesPage";
 import NotFound from "@/pages/NotFound";
 import { ThemeProvider } from "./context/ThemeContext";
 import MastersPage from '@/pages/masters/MastersPage';
@@ -84,6 +85,7 @@ export default function App() {
                 <Route path="/chat" element={guard(MODULES.CHAT, <ChatPage />)} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />
+                <Route path="/settings/institute" element={<InstituteRulesPage />} />
               </Route>
             </Route>
 

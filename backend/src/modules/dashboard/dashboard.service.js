@@ -6,10 +6,10 @@ import {
   CASE_STATUS_LIST,
   PLAN_STATUS,
   REPORT_STATUS,
-  REPORT_SESSION_THRESHOLD,
   REVIEW_SLA_DAYS,
 } from "../../constants/statuses.js";
-import { REPORT_DUE_WHERE } from "../cases/case.service.js";
+import { reportDueWhere } from "../cases/case.service.js";
+import { getRules } from "../institute/institute.service.js";
 
 async function casesByStatus(where) {
   const rows = await prisma.case.groupBy({ by: ["status"], where, _count: { _all: true } });
@@ -26,9 +26,10 @@ export async function getDashboard(instituteId, user) {
   const caseWhere = { instituteId, deletedAt: null, ...scopeForUser(user) };
   const inScope = { instituteId, case: { deletedAt: null, ...scopeForUser(user) } };
 
+  const { reportSessionThreshold } = await getRules(instituteId);
   const [byStatus, reportsDue, plansAwaitingReview, reportsAwaitingReview] = await Promise.all([
     casesByStatus(caseWhere),
-    prisma.case.count({ where: { ...caseWhere, ...REPORT_DUE_WHERE } }),
+    prisma.case.count({ where: { ...caseWhere, ...reportDueWhere(reportSessionThreshold) } }),
     prisma.therapyPlan.count({ where: { ...inScope, status: PLAN_STATUS.SUBMITTED } }),
     prisma.progressReport.count({ where: { ...inScope, status: REPORT_STATUS.SUBMITTED } }),
   ]);

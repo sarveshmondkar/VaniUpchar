@@ -20,7 +20,8 @@ import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
 import { AllocationsTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
-import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS, REPORT_SESSION_THRESHOLD } from "@/constants/modules";
+import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS } from "@/constants/modules";
+import { useInstituteRules } from "@/hooks/useInstituteRules";
 import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
 
 export default function CaseDetail() {
@@ -35,6 +36,7 @@ export default function CaseDetail() {
   const [planOpen, setPlanOpen] = useState(false);
 
   const { data: c, isLoading, isError } = useQuery({ queryKey: ["case", id], queryFn: () => casesApi.get(id) });
+  const { reportSessionThreshold: threshold } = useInstituteRules();
 
   if (isLoading) return <Loader />;
   if (isError || !c) return <EmptyState title="Case not found" description="It may have been deleted, or it isn't assigned to you." />;
@@ -42,7 +44,7 @@ export default function CaseDetail() {
   const closed = c.status === "IMPROVED" || c.status === "DISCONTINUED";
   const isCaseTherapist = user?.id === c.therapistId;
   const canReview = isAdmin || (isSupervisor && user?.id === c.supervisorId);
-  const sinceReport = Math.min(c.sessionsSinceLastReport, REPORT_SESSION_THRESHOLD);
+  const sinceReport = Math.min(c.sessionsSinceLastReport, threshold);
 
   return (
     <div>
@@ -133,13 +135,13 @@ export default function CaseDetail() {
                 <div>
                   <div className="mb-1.5 flex justify-between text-sm">
                     <span className="font-medium">Towards next report</span>
-                    <span className="text-muted-foreground">{c.sessionsSinceLastReport} / {REPORT_SESSION_THRESHOLD}</span>
+                    <span className="text-muted-foreground">{c.sessionsSinceLastReport} / {threshold}</span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
-                    <div className={`h-full rounded-full transition-all ${c.reportDue ? "bg-accent" : "bg-primary"}`} style={{ width: `${(sinceReport / REPORT_SESSION_THRESHOLD) * 100}%` }} />
+                    <div className={`h-full rounded-full transition-all ${c.reportDue ? "bg-accent" : "bg-primary"}`} style={{ width: `${(sinceReport / threshold) * 100}%` }} />
                   </div>
                   <p className="mt-1.5 text-xs text-muted-foreground">
-                    {c.reportUnderReview ? "Report submitted — waiting for the supervisor." : c.reportDue ? "A progress report is due." : `${Math.max(REPORT_SESSION_THRESHOLD - c.sessionsSinceLastReport, 0)} more session(s) until a report is due.`}
+                    {c.reportUnderReview ? "Report submitted — waiting for the supervisor." : c.reportDue ? "A progress report is due." : `${Math.max(threshold - c.sessionsSinceLastReport, 0)} more session(s) until a report is due.`}
                   </p>
                 </div>
                 <Detail label="Last report approved">{c.lastReportAt ? formatDate(c.lastReportAt) : null}</Detail>

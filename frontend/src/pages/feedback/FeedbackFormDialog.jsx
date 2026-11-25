@@ -71,8 +71,8 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={selectedCase.id}
               label={selectedCase.label}
               disabled={!!caseId}
@@ -83,9 +83,9 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
             />
           </div>
           <div className="space-y-1.5">
-            <Label>About</Label>
+            <Label htmlFor="feedback-about">About</Label>
             <Select value={entityType} onValueChange={(v) => { setEntityType(v); setEntityId(""); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="feedback-about"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {FEEDBACK_ENTITY_TYPES.map((t) => (<SelectItem key={t} value={t}>{t === "GENERAL" ? "The case in general" : titleCase(t)}</SelectItem>))}
               </SelectContent>
@@ -93,9 +93,9 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
           </div>
           {source ? (
             <div className="space-y-1.5">
-              <Label>{titleCase(entityType)} *</Label>
+              <Label htmlFor="feedback-entity">{titleCase(entityType)} *</Label>
               <Select value={entityId || undefined} onValueChange={setEntityId}>
-                <SelectTrigger><SelectValue placeholder={selectedCase.id ? `Select ${entityType.toLowerCase()}` : "Select a case first"} /></SelectTrigger>
+                <SelectTrigger id="feedback-entity"><SelectValue placeholder={selectedCase.id ? `Select ${entityType.toLowerCase()}` : "Select a case first"} /></SelectTrigger>
                 <SelectContent>
                   {entities?.data?.map((item) => (<SelectItem key={item.id} value={item.id}>{source.label(item)}</SelectItem>))}
                 </SelectContent>

@@ -58,18 +58,18 @@ export default function AllocateCaseDialog({ open, onOpenChange, caseRecord }) {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Therapist *</Label>
+            <Label htmlFor="alloc-therapist">Therapist *</Label>
             <Select value={form.therapistId || undefined} onValueChange={(v) => setForm((f) => ({ ...f, therapistId: v }))}>
-              <SelectTrigger>
+              <SelectTrigger id="alloc-therapist">
                 <SelectValue placeholder={isLoading ? "Loading…" : "Select therapist"} />
               </SelectTrigger>
               <SelectContent>{renderOptions(workload?.therapists)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Supervisor *</Label>
+            <Label htmlFor="alloc-supervisor">Supervisor *</Label>
             <Select value={form.supervisorId || undefined} onValueChange={(v) => setForm((f) => ({ ...f, supervisorId: v }))}>
-              <SelectTrigger>
+              <SelectTrigger id="alloc-supervisor">
                 <SelectValue placeholder={isLoading ? "Loading…" : "Select supervisor"} />
               </SelectTrigger>
               <SelectContent>{renderOptions(workload?.supervisors)}</SelectContent>

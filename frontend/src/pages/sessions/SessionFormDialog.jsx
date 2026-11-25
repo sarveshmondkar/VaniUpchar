@@ -88,7 +88,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
     },
     onSuccess: (saved) => {
       toast.success(isEdit ? "Session updated" : `Session #${saved.sessionNumber} logged`);
-      if (saved.reportDue) toast.info("10 sessions reached — a progress report is now due.");
+      if (saved.reportDue) toast.info("Session threshold reached — a progress report is now due.");
       ["sessions", "session", "cases", "case", "dashboard", "case-progress", "appointments"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       onOpenChange(false);
     },
@@ -110,13 +110,13 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
         <DialogHeader>
           <DialogTitle>{readOnly ? `Session #${session?.sessionNumber}` : isEdit ? `Edit session #${session.sessionNumber}` : "Log therapy session"}</DialogTitle>
           <DialogDescription>
-            {readOnly ? "Session record." : "Sessions can be logged once the supervisor has approved the therapy plan. Only completed sessions count towards the 10-session progress report."}
+            {readOnly ? "Session record." : "Sessions can be logged once the supervisor has approved the therapy plan. Only completed sessions count towards the next progress report."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
           <div className="col-span-2 space-y-1.5">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={form.caseId}
               label={caseName}
               status="ACTIVE"
@@ -137,9 +137,9 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
           </div>
           {!isEdit && (
             <div className="col-span-2 space-y-1.5">
-              <Label>Outcome</Label>
+              <Label htmlFor="session-status">Outcome</Label>
               <Select value={form.status} onValueChange={(v) => update("status", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="session-status"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SESSION_STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}
                 </SelectContent>

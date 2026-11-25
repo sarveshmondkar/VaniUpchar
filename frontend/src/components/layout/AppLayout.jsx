@@ -21,6 +21,7 @@ const TITLES = [
   { match: /^\/audit-logs/, title: "Audit Log" },
   { match: /^\/notifications/, title: "Notifications" },
   { match: /^\/chat/, title: "Chat" },
+  { match: /^\/settings\/institute/, title: "Institute rules" },
   { match: /^\/settings/, title: "My Profile" },
 ];
 

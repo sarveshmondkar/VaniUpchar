@@ -6,7 +6,8 @@ import { notifyUsers } from "../../utils/notify.js";
 import { findScopedCase, assertCaseSupervisor } from "../../utils/caseAccess.js";
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 
-const SCORE_FIELDS = ["planningScore", "sessionHandlingScore", "documentationScore", "patientRapportScore", "professionalismScore"];
+import { RATING_CRITERIA } from "../../constants/statuses.js";
+import { getRules } from "../institute/institute.service.js";
 
 // Therapists see ratings about them, supervisors the ratings they gave.
 function ratingScope(user) {
@@ -53,7 +54,10 @@ export async function rateCase(instituteId, actingUser, { caseId, remarks, ...sc
   if (!caseRecord.therapistId) throw ApiError.conflict("This case has no therapist allocated yet");
   if (caseRecord.sessionsCompleted < 1) throw ApiError.conflict("A therapist can be rated only after at least one session has been logged");
 
-  const overallScore = Math.round((SCORE_FIELDS.reduce((sum, f) => sum + scores[f], 0) / SCORE_FIELDS.length) * 100) / 100;
+  // Weighted average using the institute's criterion weights.
+  const { ratingWeights } = await getRules(instituteId);
+  const totalWeight = RATING_CRITERIA.reduce((sum, f) => sum + ratingWeights[f], 0);
+  const overallScore = Math.round((RATING_CRITERIA.reduce((sum, f) => sum + scores[f] * ratingWeights[f], 0) / totalWeight) * 100) / 100;
 
   const rating = await prisma.clinicalRating.upsert({
     where: { caseId_therapistId: { caseId, therapistId: caseRecord.therapistId } },

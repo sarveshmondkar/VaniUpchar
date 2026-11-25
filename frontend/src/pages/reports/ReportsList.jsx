@@ -16,7 +16,7 @@ export default function ReportsList() {
   const { can, isTherapist } = usePermission();
   return (
     <div>
-      <PageHeader title="Progress reports" description="Written by therapists after at least 10 sessions and evaluated by the supervisor. Start a report from the case page."
+      <PageHeader title="Progress reports" description="Written by therapists after a set number of sessions and evaluated by the supervisor. Start a report from the case page."
         actions={isTherapist && can(MODULES.PROGRESS_REPORTS, "create") && (
           <Button asChild variant="outline">
             <Link to="/cases?reportDue=true"><Hourglass className="h-4 w-4" /> Cases with a report due</Link>

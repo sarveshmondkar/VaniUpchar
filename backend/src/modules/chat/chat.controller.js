@@ -1,7 +1,7 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { sendSuccess, sendCreated } from "../../utils/apiResponse.js";
 import { ApiError } from "../../utils/ApiError.js";
-import { filePathFor } from "./chat.files.js";
+import { sendObject } from "../../utils/storage.js";
 import * as chatService from "./chat.service.js";
 
 export const listUsers = asyncHandler(async (req, res) => {
@@ -64,12 +64,10 @@ export const downloadAttachment = asyncHandler(async (req, res) => {
   const inline = !req.query.download && (attachment.kind === "IMAGE" || attachment.mimeType === "application/pdf");
   const ascii = attachment.fileName.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
 
-  res.setHeader("Content-Type", attachment.mimeType);
-  res.setHeader("Content-Disposition", `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-  res.setHeader("Cache-Control", "private, max-age=3600");
-  res.sendFile(filePathFor(attachment.storageKey), (err) => {
-    if (err && !res.headersSent) res.status(404).json({ success: false, message: "File not found" });
+  await sendObject(res, attachment.storageKey, {
+    contentType: attachment.mimeType,
+    disposition: `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`,
   });
 });

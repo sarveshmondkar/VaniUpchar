@@ -132,8 +132,8 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
       <Card className="mb-4">
         <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={caseId}
               label={isEdit ? existing?.case?.caseNumber : caseRecord ? `${caseRecord.caseNumber} · ${caseRecord.patient?.name}` : ""}
               status="ALLOCATED,ACTIVE"
@@ -166,22 +166,22 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label>Type</Label>
+                  <Label htmlFor={`goal-${gi}-type`}>Type</Label>
                   <Select value={goal.goalType} onValueChange={(v) => updateGoal(gi, { goalType: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`goal-${gi}-type`}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {GOAL_TYPES.map((t) => (<SelectItem key={t} value={t}>{titleCase(t)}</SelectItem>))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Target date</Label>
-                  <Input type="date" value={goal.targetDate} onChange={(e) => updateGoal(gi, { targetDate: e.target.value })} />
+                  <Label htmlFor={`goal-${gi}-date`}>Target date</Label>
+                  <Input id={`goal-${gi}-date`} type="date" value={goal.targetDate} onChange={(e) => updateGoal(gi, { targetDate: e.target.value })} />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Goal description *</Label>
-                <Textarea required minLength={3} rows={2} value={goal.description} onChange={(e) => updateGoal(gi, { description: e.target.value })} placeholder="What should the patient be able to do?" />
+                <Label htmlFor={`goal-${gi}-description`}>Goal description *</Label>
+                <Textarea id={`goal-${gi}-description`} required minLength={3} rows={2} value={goal.description} onChange={(e) => updateGoal(gi, { description: e.target.value })} placeholder="What should the patient be able to do?" />
               </div>
 
               <div className="grid gap-4 rounded-xl border border-border p-3 sm:grid-cols-4">
@@ -195,9 +195,9 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
                   <Input id={`target-${gi}`} type="number" min={0} max={100} placeholder="e.g. 80" value={goal.targetPercent} onChange={(e) => updateGoal(gi, { targetPercent: e.target.value })} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Cue level for target</Label>
+                  <Label htmlFor={`goal-${gi}-cue`}>Cue level for target</Label>
                   <Select value={goal.cueLevel || "NONE"} onValueChange={(v) => updateGoal(gi, { cueLevel: v === "NONE" ? "" : v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`goal-${gi}-cue`}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="NONE">Not specified</SelectItem>
                       {CUE_LEVELS.map((c) => (<SelectItem key={c} value={c}>{titleCase(c)}</SelectItem>))}
@@ -218,7 +218,7 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
                     <Input className="sm:col-span-2" placeholder="Frequency (e.g. 3x/week)" value={a.frequency} onChange={(e) => updateActivity(gi, ai, { frequency: e.target.value })} />
                     <div className="flex justify-end">
                       {goal.activities.length > 1 && (
-                        <Button type="button" variant="ghost" size="icon" onClick={() => updateGoal(gi, { activities: goal.activities.filter((_, j) => j !== ai) })}>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Remove activity" onClick={() => updateGoal(gi, { activities: goal.activities.filter((_, j) => j !== ai) })}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       )}

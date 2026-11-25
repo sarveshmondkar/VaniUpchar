@@ -57,8 +57,14 @@ export const CUE_LEVELS = ["INDEPENDENT", "MINIMAL", "MODERATE", "MAXIMAL"];
 export const REPORT_RECOMMENDATIONS = ["CONTINUE", "MODIFY_PLAN", "DISCHARGE", "REFER"];
 export const FEEDBACK_ENTITY_TYPES = ["GENERAL", "PLAN", "REPORT", "SESSION"];
 
-// A progress report becomes due after this many completed sessions (SIH1714).
-export const REPORT_SESSION_THRESHOLD = 10;
+// Clinical rating criteria; keys match the API. Each institute weights them (Settings → Institute rules).
+export const RATING_CRITERIA = [
+  { key: "planningScore", label: "Therapy planning", hint: "Quality of goals and activities" },
+  { key: "sessionHandlingScore", label: "Session handling", hint: "Delivery and management of sessions" },
+  { key: "documentationScore", label: "Documentation", hint: "Timeliness and quality of notes and reports" },
+  { key: "patientRapportScore", label: "Patient rapport", hint: "Engagement with patient and caregivers" },
+  { key: "professionalismScore", label: "Professionalism", hint: "Punctuality, receptiveness to feedback" },
+];
 
 export const CASE_STATUS_COLORS = {
   REGISTERED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",

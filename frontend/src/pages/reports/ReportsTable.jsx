@@ -43,7 +43,7 @@ export default function ReportsTable({ params, showCase = true, onPageChange }) 
       onPageChange={onPageChange}
       onRowClick={(row) => navigate(`/reports/${row.id}`)}
       emptyTitle="No progress reports"
-      emptyDescription="A report becomes due after 10 completed sessions."
+      emptyDescription="A report becomes due after the institute's number of completed sessions."
     />
   );
 }

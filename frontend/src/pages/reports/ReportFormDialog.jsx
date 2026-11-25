@@ -8,7 +8,8 @@ import { usePermission } from "@/hooks/usePermission";
 import { MODULES } from "@/constants/modules";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { cleanPayload, titleCase } from "@/lib/utils";
-import { REPORT_RECOMMENDATIONS, REPORT_SESSION_THRESHOLD } from "@/constants/modules";
+import { REPORT_RECOMMENDATIONS } from "@/constants/modules";
+import { useInstituteRules } from "@/hooks/useInstituteRules";
 import CasePicker from "@/components/common/CasePicker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,6 +26,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
   const queryClient = useQueryClient();
   const isEdit = !!report;
   const { can } = usePermission();
+  const { reportSessionThreshold } = useInstituteRules();
   const [templateId, setTemplateId] = useState("");
   const canUseTemplates = !isEdit && can(MODULES.REPORT_TEMPLATES, "view");
 
@@ -98,13 +100,13 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
         <DialogHeader>
           <DialogTitle>{isEdit ? `Edit progress report #${report.reportNumber}` : "New progress report"}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "Edit the report, then submit it for the supervisor's evaluation." : `Needs at least ${REPORT_SESSION_THRESHOLD} completed sessions since the last report. The session range is filled in automatically.`}
+            {isEdit ? "Edit the report, then submit it for the supervisor's evaluation." : `Needs at least ${reportSessionThreshold} completed sessions since the last report. The session range is filled in automatically.`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={form.caseId}
               label={caseName}
               status="ACTIVE"
@@ -137,9 +139,9 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
             <Textarea id="goalsProgress" rows={4} value={form.goalsProgress} onChange={(e) => update("goalsProgress", e.target.value)} placeholder={isEdit ? "Goal-by-goal status" : "Leave blank to start from the recorded goal data"} />
           </div>
           <div className="space-y-1.5">
-            <Label>Recommendation</Label>
+            <Label htmlFor="report-recommendation">Recommendation</Label>
             <Select value={form.recommendation || undefined} onValueChange={(v) => update("recommendation", v)}>
-              <SelectTrigger><SelectValue placeholder="Select recommendation" /></SelectTrigger>
+              <SelectTrigger id="report-recommendation"><SelectValue placeholder="Select recommendation" /></SelectTrigger>
               <SelectContent>
                 {REPORT_RECOMMENDATIONS.map((r) => (<SelectItem key={r} value={r}>{titleCase(r)}</SelectItem>))}
               </SelectContent>

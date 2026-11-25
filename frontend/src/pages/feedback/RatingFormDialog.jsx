@@ -6,18 +6,13 @@ import { extractErrorMessage } from "@/lib/apiClient";
 import { formatScore } from "@/lib/utils";
 import CasePicker from "@/components/common/CasePicker";
 import ScoreInput from "@/components/common/ScoreInput";
+import { RATING_CRITERIA } from "@/constants/modules";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const CRITERIA = [
-  { key: "planningScore", label: "Therapy planning", hint: "Quality of goals and activities" },
-  { key: "sessionHandlingScore", label: "Session handling", hint: "Delivery and management of sessions" },
-  { key: "documentationScore", label: "Documentation", hint: "Timeliness and quality of notes and reports" },
-  { key: "patientRapportScore", label: "Patient rapport", hint: "Engagement with patient and caregivers" },
-  { key: "professionalismScore", label: "Professionalism", hint: "Punctuality, receptiveness to feedback" },
-];
+const CRITERIA = RATING_CRITERIA;
 const emptyScores = Object.fromEntries(CRITERIA.map((c) => [c.key, 0]));
 
 // Supervisor's overall clinical rating of the therapist on a case. Re-rating updates the existing rating.
@@ -79,8 +74,8 @@ export default function RatingFormDialog({ open, onOpenChange, caseId, caseLabel
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={selectedCase.id}
               label={selectedCase.label}
               disabled={!!caseId}

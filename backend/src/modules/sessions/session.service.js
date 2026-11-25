@@ -4,7 +4,8 @@ import { getPagination, getSorting } from "../../utils/queryHelpers.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
 import { scopeForUser, findScopedCase, assertCaseTherapist } from "../../utils/caseAccess.js";
-import { CASE_STATUS, PLAN_STATUS, REPORT_STATUS, REPORT_SESSION_THRESHOLD } from "../../constants/statuses.js";
+import { CASE_STATUS, PLAN_STATUS, REPORT_STATUS } from "../../constants/statuses.js";
+import { getRules } from "../institute/institute.service.js";
 
 const SESSION_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
@@ -111,7 +112,7 @@ export async function createSession(instituteId, actingUser, payload) {
       if (!count) throw ApiError.conflict("This appointment is already closed");
     }
 
-    // Only completed sessions count towards the 10-session report trigger.
+    // Only completed sessions count towards the report trigger.
     let counter = caseRecord.sessionsSinceLastReport;
     if (payload.status === "COMPLETED") {
       const updatedCase = await tx.case.update({
@@ -135,18 +136,19 @@ export async function createSession(instituteId, actingUser, payload) {
   });
 
   // Fire the "progress report due" alert exactly when the threshold is crossed.
-  if (payload.status === "COMPLETED" && sinceLastReport === REPORT_SESSION_THRESHOLD) {
+  const { reportSessionThreshold } = await getRules(instituteId);
+  if (payload.status === "COMPLETED" && sinceLastReport === reportSessionThreshold) {
     await notifyUsers({
       instituteId,
       userIds: [caseRecord.therapistId, caseRecord.supervisorId],
       type: "REPORT_DUE",
       title: `Progress report due — ${caseRecord.caseNumber}`,
-      message: `${REPORT_SESSION_THRESHOLD} sessions completed since the last report.`,
+      message: `${reportSessionThreshold} sessions completed since the last report.`,
       link: `/cases/${caseRecord.id}`,
     });
   }
 
-  return { ...created, reportDue: sinceLastReport >= REPORT_SESSION_THRESHOLD };
+  return { ...created, reportDue: sinceLastReport >= reportSessionThreshold };
 }
 
 export async function updateSession(instituteId, actingUser, id, payload) {

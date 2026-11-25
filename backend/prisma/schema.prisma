@@ -34,6 +34,10 @@ model Institute {
   patientSeq Int @default(0)
   caseSeq    Int @default(0)
 
+  // Institute rules (admin settings). ratingWeights: criterion key -> weight 1-5; missing keys weigh 1.
+  reportSessionThreshold Int  @default(10)
+  ratingWeights          Json @default("{}")
+
   isActive Boolean @default(true)
 
   createdAt DateTime  @default(now())
@@ -227,7 +231,7 @@ model Case {
   allocatedAt  DateTime?
 
   // Progress-report trigger: a report is due once
-  // sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD (10).
+  // sessionsSinceLastReport >= Institute.reportSessionThreshold.
   sessionsCompleted       Int       @default(0)
   sessionsSinceLastReport Int       @default(0)
   lastReportAt            DateTime?
