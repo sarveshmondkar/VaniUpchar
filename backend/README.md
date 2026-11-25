@@ -22,6 +22,31 @@ npm run seed                # optional demo institute + 4 demo users
 npm run dev                 # http://localhost:9082
 ```
 
+### Run everything with Docker
+
+From the repository root:
+
+```bash
+cp .env.example .env        # set POSTGRES_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+docker compose up --build   # http://localhost:8080
+docker compose exec backend npm run seed   # optional demo data
+```
+
+nginx serves the built frontend and proxies `/api` and `/socket.io` to the backend, so the browser sees one origin. Migrations are applied when the backend container starts.
+
+## Tests
+
+```bash
+npm test
+```
+
+Integration tests (Vitest + Supertest) run against a **separate** database: `TEST_DATABASE_URL`, or your `DATABASE_URL` with `_test` appended to the database name (e.g. `vaniupchar_new_test`). Each run creates that database if needed, drops its schema and applies all migrations. Refuses to reset any database whose name doesn't end in `_test`.
+
+- `test/workflow.test.js` — one case through the full lifecycle: register → allocate → plan (changes requested, then approved) → 10 sessions (a missed one doesn't count) → report (returned, then approved; covered sessions lock) → close. Also checks audit redaction.
+- `test/tenantIsolation.test.js` — two institutes; institute A tries to read, change, delete and link to institute B's records through every module (patients, cases, plans, sessions, reports, users, roles, templates, masters, chat, attachments, feedback, ratings, notifications, audit log, dashboard).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs these tests against Postgres 16 and builds the frontend on every push to `main` and every pull request.
+
 ## API docs (Swagger)
 
 Start the server and open **http://localhost:9082/api/docs** (raw OpenAPI JSON: `/api/docs.json`).

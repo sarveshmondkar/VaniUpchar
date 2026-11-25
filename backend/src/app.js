@@ -36,7 +36,7 @@ if (env.swaggerEnabled) mountSwagger(app);
 
 app.use(helmet());
 app.use(verifyOrigin);
-app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
+if (env.nodeEnv !== "test") app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "VaniUpchar Backend Running", version: "1.0.0" });
