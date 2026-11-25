@@ -238,18 +238,19 @@ export async function reviewPlan(instituteId, actingUser, id, { decision, remark
       });
     }
 
-    return plan;
-  });
+    await recordAudit({
+      instituteId,
+      userId: actingUser.id,
+      action: decision === PLAN_STATUS.APPROVED ? "APPROVE" : "RETURN",
+      module: "therapy_plans",
+      entityType: "TherapyPlan",
+      entityId: id,
+      oldValues: { status: existing.status },
+      newValues: { status: decision, remarks },
+      tx,
+    });
 
-  await recordAudit({
-    instituteId,
-    userId: actingUser.id,
-    action: decision === PLAN_STATUS.APPROVED ? "APPROVE" : "RETURN",
-    module: "therapy_plans",
-    entityType: "TherapyPlan",
-    entityId: id,
-    oldValues: { status: existing.status },
-    newValues: { status: decision, remarks },
+    return plan;
   });
 
   await notifyUsers({

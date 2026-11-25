@@ -4,7 +4,8 @@ import { Prisma } from "@prisma/client";
 // Must be registered after all routes — Express only routes to
 // error middleware (4-arg signature) when something calls next(error).
 export function errorHandler(err, req, res, next) {
-  if (!err.isApiError || err.statusCode >= 500) {
+  // Validation errors are client mistakes (400), not server faults.
+  if (!(err instanceof ZodError) && (!err.isApiError || err.statusCode >= 500)) {
     // eslint-disable-next-line no-console
     console.error(err);
   }

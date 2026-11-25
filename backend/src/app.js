@@ -6,6 +6,7 @@ import morgan from "morgan";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 import { mountSwagger } from "./docs/swagger.js";
+import { verifyOrigin } from "./middlewares/security.middleware.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/users/users.routes.js";
@@ -25,6 +26,7 @@ import reportTemplateRoutes from './modules/reportTemplates/reportTemplate.route
 import chatRoutes from "./modules/chat/chat.routes.js";
 
 const app = express();
+app.set("trust proxy", env.trustProxy);
 
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
@@ -33,7 +35,8 @@ app.use(cors({ origin: env.corsOrigin, credentials: true, exposedHeaders: ["Cont
 if (env.swaggerEnabled) mountSwagger(app);
 
 app.use(helmet());
-app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
+app.use(verifyOrigin);
+if (env.nodeEnv !== "test") app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "VaniUpchar Backend Running", version: "1.0.0" });

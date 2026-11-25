@@ -22,6 +22,31 @@ npm run seed                # optional demo institute + 4 demo users
 npm run dev                 # http://localhost:9082
 ```
 
+### Run everything with Docker
+
+From the repository root:
+
+```bash
+cp .env.example .env        # set POSTGRES_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+docker compose up --build   # http://localhost:8080
+docker compose exec backend npm run seed   # optional demo data
+```
+
+nginx serves the built frontend and proxies `/api` and `/socket.io` to the backend, so the browser sees one origin. Migrations are applied when the backend container starts.
+
+## Tests
+
+```bash
+npm test
+```
+
+Integration tests (Vitest + Supertest) run against a **separate** database: `TEST_DATABASE_URL`, or your `DATABASE_URL` with `_test` appended to the database name (e.g. `vaniupchar_new_test`). Each run creates that database if needed, drops its schema and applies all migrations. Refuses to reset any database whose name doesn't end in `_test`.
+
+- `test/workflow.test.js` — one case through the full lifecycle: register → allocate → plan (changes requested, then approved) → 10 sessions (a missed one doesn't count) → report (returned, then approved; covered sessions lock) → close. Also checks audit redaction.
+- `test/tenantIsolation.test.js` — two institutes; institute A tries to read, change, delete and link to institute B's records through every module (patients, cases, plans, sessions, reports, users, roles, templates, masters, chat, attachments, feedback, ratings, notifications, audit log, dashboard).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs these tests against Postgres 16 and builds the frontend on every push to `main` and every pull request.
+
 ## API docs (Swagger)
 
 Start the server and open **http://localhost:9082/api/docs** (raw OpenAPI JSON: `/api/docs.json`).
@@ -105,3 +130,13 @@ socket.on("notification:new", (n) => { /* { id, type, title, message, link, ... 
 - A progress report needs **≥ 10 completed sessions** since the previous report; the session range is computed by the server.
 - Sessions covered by a submitted/approved report are locked.
 - A therapist can be rated only after at least one session; re-rating updates the existing rating.
+
+## Security
+
+- **Production config fails fast.** With `NODE_ENV=production` the server refuses to start unless `DATABASE_URL` is set and `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` are distinct random values of at least 32 characters (generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`).
+- **CSRF.** Auth uses HttpOnly `SameSite` cookies, plus an `Origin`/`Referer` check: any non-GET request coming from a browser must come from `CORS_ORIGIN` (or the API's own origin, for Swagger UI).
+- **Rate limiting.** `POST /api/auth/login` allows 10 failed attempts per IP and email every 15 minutes; `POST /api/auth/register` allows 20 per IP per hour. The counters are kept in memory (use a Redis store when running more than one instance).
+- **Proxies.** Set `TRUST_PROXY` to the number of reverse proxies in front of the API so that `req.ip` (used by rate limiting and the audit log) is the real client IP.
+- **Audit log.** Personal fields (phone, email, DOB, guardian, address, notes, password hashes) are stored as `[REDACTED]`. Plan/report reviews, case allocation and case closure write their audit event in the same transaction as the change, so neither is saved without the other. Other events are best-effort.
+- **Role deactivation.** Users whose role is deactivated cannot log in, refresh tokens, call the API or connect to sockets.
+- **Account model.** One email belongs to exactly one institute (`User.email` is globally unique). This is a deliberate product decision; a staff member working at two clinics uses two accounts. Multi-organisation membership is future work.
