@@ -19,7 +19,7 @@ import CloseCaseDialog from "@/pages/cases/CloseCaseDialog";
 import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
-import { AllocationsTab, FeedbackTab, PlansTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
+import { AllocationsTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
 import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS, REPORT_SESSION_THRESHOLD } from "@/constants/modules";
 import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
 
@@ -91,6 +91,7 @@ export default function CaseDetail() {
         <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="plans">Therapy plans</TabsTrigger>
+          <TabsTrigger value="progress">Goal progress</TabsTrigger>
           <TabsTrigger value="sessions">Sessions ({c._count?.sessions ?? 0})</TabsTrigger>
           <TabsTrigger value="reports">Progress reports</TabsTrigger>
           <TabsTrigger value="feedback">Feedback & rating</TabsTrigger>
@@ -148,6 +149,7 @@ export default function CaseDetail() {
         </TabsContent>
 
         <TabsContent value="plans"><PlansTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
+        <TabsContent value="progress"><ProgressTab caseRecord={c} /></TabsContent>
         <TabsContent value="sessions"><SessionsTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="reports"><ReportsTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="feedback"><FeedbackTab caseRecord={c} canReview={canReview && !!c.therapistId} /></TabsContent>

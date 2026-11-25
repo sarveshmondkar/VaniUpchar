@@ -7,6 +7,7 @@ import {
   PLAN_STATUS,
   REPORT_STATUS,
   REPORT_SESSION_THRESHOLD,
+  REVIEW_SLA_DAYS,
 } from "../../constants/statuses.js";
 import { REPORT_DUE_WHERE } from "../cases/case.service.js";
 
@@ -91,5 +92,39 @@ export async function getWorkload(instituteId) {
   return {
     therapists: therapists.map(({ _count, ...t }) => ({ ...t, openCases: _count.casesAsTherapist })),
     supervisors: supervisors.map(({ _count, ...s }) => ({ ...s, openCases: _count.casesAsSupervisor })),
+  };
+}
+
+// Plans and reports waiting for supervisor review, oldest first. Supervisors see their own cases; admins see all.
+export async function getReviewQueue(instituteId, user) {
+  const inScope = { instituteId, status: "SUBMITTED", case: { deletedAt: null, ...scopeForUser(user) } };
+  const caseSelect = { select: { id: true, caseNumber: true, patient: { select: { name: true } }, therapist: { select: { name: true } } } };
+  const [plans, reports] = await Promise.all([
+    prisma.therapyPlan.findMany({ where: inScope, select: { id: true, version: true, submittedAt: true, case: caseSelect } }),
+    prisma.progressReport.findMany({ where: inScope, select: { id: true, reportNumber: true, submittedAt: true, case: caseSelect } }),
+  ]);
+
+  const now = Date.now();
+  const item = (type, id, label, row) => {
+    const waitingDays = Math.floor((now - new Date(row.submittedAt).getTime()) / 864e5);
+    return {
+      type,
+      id,
+      label,
+      caseId: row.case.id,
+      caseNumber: row.case.caseNumber,
+      patientName: row.case.patient.name,
+      therapistName: row.case.therapist?.name ?? null,
+      submittedAt: row.submittedAt,
+      waitingDays,
+      overdue: waitingDays >= REVIEW_SLA_DAYS,
+    };
+  };
+  return {
+    slaDays: REVIEW_SLA_DAYS,
+    items: [
+      ...plans.map((p) => item("PLAN", p.id, `Therapy plan v${p.version}`, p)),
+      ...reports.map((r) => item("REPORT", r.id, `Progress report #${r.reportNumber}`, r)),
+    ].sort((a, b) => new Date(a.submittedAt) - new Date(b.submittedAt)),
   };
 }

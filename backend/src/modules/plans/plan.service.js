@@ -27,6 +27,10 @@ function goalsCreateInput(goals) {
     goalType: g.goalType,
     description: g.description,
     targetDate: g.targetDate,
+    baselinePercent: g.baselinePercent,
+    targetPercent: g.targetPercent,
+    measurementMethod: g.measurementMethod,
+    cueLevel: g.cueLevel,
     order: gi,
     activities: {
       create: g.activities.map((a, ai) => ({

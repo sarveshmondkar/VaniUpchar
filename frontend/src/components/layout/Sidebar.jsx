@@ -14,8 +14,7 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   Database,
-  MessagesSquare,
-} from "lucide-react";
+  MessagesSquare, CalendarDays } from "lucide-react";
 import { usePermission } from "@/hooks/usePermission";
 import { MODULES } from "@/constants/modules";
 import { cn } from "@/lib/utils";
@@ -36,6 +35,7 @@ const NAV_GROUPS = [
       { to: "/patients", label: "Patients", icon: UserRound, module: MODULES.PATIENTS },
       { to: "/cases", label: "Cases", icon: FolderHeart, module: MODULES.CASES },
       { to: "/plans", label: "Therapy Plans", icon: ClipboardList, module: MODULES.THERAPY_PLANS },
+      { to: "/appointments", label: "Appointments", icon: CalendarDays, module: MODULES.APPOINTMENTS },
       { to: "/sessions", label: "Sessions", icon: Mic2, module: MODULES.SESSIONS },
       { to: "/reports", label: "Progress Reports", icon: FileText, module: MODULES.PROGRESS_REPORTS },
       { to: "/report-templates", label: "Report Templates", icon: FileSpreadsheet, module: MODULES.REPORT_TEMPLATES },

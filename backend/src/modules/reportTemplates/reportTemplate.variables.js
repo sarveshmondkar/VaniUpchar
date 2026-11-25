@@ -14,6 +14,7 @@ export const TEMPLATE_VARIABLES = [
   { key: 'to_session', description: 'Last session covered by the report' },
   { key: 'session_count', description: 'Completed sessions covered' },
   { key: 'goals_list', description: 'Goals of the approved therapy plan, one per line' },
+  { key: 'goal_outcomes', description: 'Per-goal accuracy from session data (first → latest, average, target met)' },
   { key: 'today', description: "Today's date" },
 ];
 

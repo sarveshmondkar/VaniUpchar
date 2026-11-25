@@ -17,18 +17,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cleanPayload, titleCase, toDateInputValue } from "@/lib/utils";
+import { CUE_LEVELS } from "@/constants/modules";
 
 const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
 const newActivity = () => ({ title: "", description: "", frequency: "" });
-const newGoal = () => ({ goalType: "SHORT_TERM", description: "", targetDate: "", activities: [newActivity()] });
+const newGoal = () => ({ goalType: "SHORT_TERM", description: "", targetDate: "", baselinePercent: "", targetPercent: "", measurementMethod: "", cueLevel: "", activities: [newActivity()] });
+const toPercent = (v) => (v === "" || v === null || v === undefined ? "" : Number(v));
 
 export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const isEdit = !!id;
   const isModal = typeof onOpenChange === "function";
+  // The dialog only creates plans; on a case page the route `:id` is the case, not a plan.
+  const isEdit = !isModal && !!id;
 
   const [caseId, setCaseId] = useState(initialCaseId || searchParams.get("caseId") || "");
   const [title, setTitle] = useState("");
@@ -56,6 +59,10 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
         goalType: g.goalType,
         description: g.description,
         targetDate: toDateInputValue(g.targetDate),
+        baselinePercent: g.baselinePercent ?? "",
+        targetPercent: g.targetPercent ?? "",
+        measurementMethod: g.measurementMethod || "",
+        cueLevel: g.cueLevel || "",
         activities: g.activities.map((a) => ({ title: a.title, description: a.description || "", frequency: a.frequency || "" })),
       }))
     );
@@ -65,7 +72,11 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   const updateActivity = (gi, ai, patch) =>
     setGoals((gs) => gs.map((g, i) => (i === gi ? { ...g, activities: g.activities.map((a, j) => (j === ai ? { ...a, ...patch } : a)) } : g)));
 
-  const buildGoals = () => goals.map((g) => ({ ...cleanPayload({ ...g, activities: undefined }), activities: g.activities.map((a) => cleanPayload(a)) }));
+  const buildGoals = () =>
+    goals.map((g) => ({
+      ...cleanPayload({ ...g, baselinePercent: toPercent(g.baselinePercent), targetPercent: toPercent(g.targetPercent), activities: undefined }),
+      activities: g.activities.map((a) => cleanPayload(a)),
+    }));
 
   const refresh = () => ["plans", "plan", "cases", "case", "dashboard"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
 
@@ -171,6 +182,32 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
               <div className="space-y-1.5">
                 <Label>Goal description *</Label>
                 <Textarea required minLength={3} rows={2} value={goal.description} onChange={(e) => updateGoal(gi, { description: e.target.value })} placeholder="What should the patient be able to do?" />
+              </div>
+
+              <div className="grid gap-4 rounded-xl border border-border p-3 sm:grid-cols-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:col-span-4">How progress is measured (optional)</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`baseline-${gi}`}>Baseline %</Label>
+                  <Input id={`baseline-${gi}`} type="number" min={0} max={100} placeholder="e.g. 30" value={goal.baselinePercent} onChange={(e) => updateGoal(gi, { baselinePercent: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`target-${gi}`}>Target %</Label>
+                  <Input id={`target-${gi}`} type="number" min={0} max={100} placeholder="e.g. 80" value={goal.targetPercent} onChange={(e) => updateGoal(gi, { targetPercent: e.target.value })} />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Cue level for target</Label>
+                  <Select value={goal.cueLevel || "NONE"} onValueChange={(v) => updateGoal(gi, { cueLevel: v === "NONE" ? "" : v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Not specified</SelectItem>
+                      {CUE_LEVELS.map((c) => (<SelectItem key={c} value={c}>{titleCase(c)}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-4">
+                  <Label htmlFor={`method-${gi}`}>Measurement method</Label>
+                  <Input id={`method-${gi}`} maxLength={300} placeholder="e.g. % correct /s/ productions in 10 word-level trials" value={goal.measurementMethod} onChange={(e) => updateGoal(gi, { measurementMethod: e.target.value })} />
+                </div>
               </div>
 
               <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-3">

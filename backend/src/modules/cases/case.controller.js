@@ -46,3 +46,8 @@ export const getTimeline = asyncHandler(async (req, res) => {
   const events = await caseService.getTimeline(req.instituteId, req.user, req.params.id);
   sendSuccess(res, { message: "Case timeline fetched", data: events });
 });
+
+export const getProgress = asyncHandler(async (req, res) => {
+  const goals = await caseService.getProgress(req.instituteId, req.user, req.params.id);
+  sendSuccess(res, { message: "Goal progress fetched", data: goals });
+});

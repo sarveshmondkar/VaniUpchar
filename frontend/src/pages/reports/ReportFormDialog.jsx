@@ -134,7 +134,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="goalsProgress">Progress against goals</Label>
-            <Textarea id="goalsProgress" rows={4} value={form.goalsProgress} onChange={(e) => update("goalsProgress", e.target.value)} placeholder="Goal-by-goal status" />
+            <Textarea id="goalsProgress" rows={4} value={form.goalsProgress} onChange={(e) => update("goalsProgress", e.target.value)} placeholder={isEdit ? "Goal-by-goal status" : "Leave blank to start from the recorded goal data"} />
           </div>
           <div className="space-y-1.5">
             <Label>Recommendation</Label>

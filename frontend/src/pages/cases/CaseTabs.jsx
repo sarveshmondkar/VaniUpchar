@@ -20,6 +20,7 @@ import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import FeedbackFormDialog from "@/pages/feedback/FeedbackFormDialog";
 import RatingFormDialog from "@/pages/feedback/RatingFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
+import GoalProgressChart from "@/pages/cases/GoalProgressChart";
 import { REPORT_SESSION_THRESHOLD } from "@/constants/modules";
 import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils";
 
@@ -41,6 +42,30 @@ export function PlansTab({ caseRecord, isCaseTherapist }) {
       )}
       <PlansTable params={{ caseId: caseRecord.id, page }} showCase={false} onPageChange={setPage} />
       <PlanEditor open={createOpen} onOpenChange={setCreateOpen} initialCaseId={caseRecord.id} />
+    </div>
+  );
+}
+
+export function ProgressTab({ caseRecord }) {
+  const { data: goals, isLoading } = useQuery({ queryKey: ["case-progress", caseRecord.id], queryFn: () => casesApi.progress(caseRecord.id) });
+  if (isLoading) return <Loader />;
+  if (!goals?.length) return <EmptyState title="No approved plan yet" description="Goal progress appears once a therapy plan is approved and sessions record goal data." />;
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {goals.map((g, i) => (
+        <Card key={g.id}>
+          <CardContent className="space-y-3 p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm">
+                <span className="font-semibold">Goal {i + 1}:</span> {g.description}
+              </p>
+              {!g.isCurrentPlan && <Badge variant="outline">Plan v{g.planVersion}</Badge>}
+            </div>
+            {g.measurementMethod ? <p className="text-xs text-muted-foreground">{g.measurementMethod}</p> : null}
+            <GoalProgressChart goal={g} />
+          </CardContent>
+        </Card>
+      ))}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Gavel, Pencil, Send } from "lucide-react";
+import { ArrowLeft, Download, Gavel, Pencil, Send } from "lucide-react";
 import { reportsApi } from "@/api/reports.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { usePermission } from "@/hooks/usePermission";
@@ -18,6 +18,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import { REPORT_STATUS_COLORS, SESSION_STATUS_COLORS } from "@/constants/modules";
 import { formatDate, formatDateTime, titleCase } from "@/lib/utils";
+
+// The browser's "Save as PDF" produces the PDF. Print in light colours even when the app is in dark mode.
+function printReport() {
+  const root = document.documentElement;
+  const dark = root.classList.contains("dark");
+  root.classList.remove("dark");
+  window.print();
+  if (dark) root.classList.add("dark");
+}
+
+const pctText = (v) => (v === null || v === undefined ? "—" : `${v}%`);
 
 export default function ReportDetail() {
   const { id } = useParams();
@@ -59,15 +70,16 @@ export default function ReportDetail() {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
+      <Button variant="ghost" size="sm" className="mb-2 -ml-2 print:hidden" onClick={() => navigate(-1)}>
         <ArrowLeft className="h-4 w-4" /> Back
       </Button>
       <PageHeader
         title={`Progress report #${report.reportNumber}`}
         description={`${report.case?.caseNumber} · ${report.case?.patient?.name} · sessions ${report.fromSession}–${report.toSession}`}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <StatusBadge value={report.status} colorMap={REPORT_STATUS_COLORS} />
+            <Button variant="outline" onClick={printReport}><Download className="h-4 w-4" /> Download PDF</Button>
             {isCaseTherapist && editable && (
               <>
                 <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit</Button>
@@ -77,7 +89,7 @@ export default function ReportDetail() {
             {canReview && report.status === "SUBMITTED" && (
               <Button variant="accent" onClick={() => setReviewOpen(true)}><Gavel className="h-4 w-4" /> Evaluate</Button>
             )}
-          </>
+          </div>
         }
       />
 
@@ -103,6 +115,11 @@ export default function ReportDetail() {
           <CardContent>
             <DetailGrid className="sm:grid-cols-1 lg:grid-cols-1">
               <Detail label="Case"><Link to={`/cases/${report.caseId}`} className="font-mono text-primary hover:underline">{report.case?.caseNumber}</Link></Detail>
+              <Detail label="Status">{titleCase(report.status)}</Detail>
+              <Detail label="Patient">{report.case?.patient ? `${report.case.patient.name} (${report.case.patient.patientCode})` : null}</Detail>
+              <Detail label="Attendance">
+                {report.attendance ? `${report.attendance.COMPLETED} completed · ${report.attendance.MISSED} missed · ${report.attendance.CANCELLED} cancelled` : null}
+              </Detail>
               <Detail label="Recommendation">{report.recommendation ? titleCase(report.recommendation) : null}</Detail>
               <Detail label="Written by">{report.createdBy?.name}</Detail>
               <Detail label="Submitted">{formatDateTime(report.submittedAt)}</Detail>
@@ -111,6 +128,57 @@ export default function ReportDetail() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4 break-inside-avoid">
+        <CardHeader>
+          <CardTitle>Goal outcomes</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            {!["SUBMITTED", "APPROVED"].includes(report.status)
+              ? "Live from session goal data; frozen when the report is submitted."
+              : report.snapshot
+                ? `As submitted on ${formatDateTime(report.snapshot.capturedAt)}.`
+                : "Submitted before goal snapshots existed, so this is current session data."}{" "}
+            Accuracy = correct ÷ trials; the average is pooled across measured sessions.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {report.goalOutcomes?.length ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Goal</TableHead>
+                  <TableHead className="text-right">Baseline</TableHead>
+                  <TableHead className="text-right">Target</TableHead>
+                  <TableHead className="text-right">First</TableHead>
+                  <TableHead className="text-right">Latest</TableHead>
+                  <TableHead className="text-right">Average</TableHead>
+                  <TableHead className="text-right">Sessions</TableHead>
+                  <TableHead>Target met</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.goalOutcomes.map((g, i) => (
+                  <TableRow key={g.goalId}>
+                    <TableCell className="min-w-[16rem]">
+                      <span className="font-medium">{i + 1}.</span> {g.description}
+                      {g.measurementMethod ? <p className="text-xs text-muted-foreground">{g.measurementMethod}</p> : null}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{pctText(g.baselinePercent)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{pctText(g.targetPercent)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{pctText(g.firstAccuracy)}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{pctText(g.latestAccuracy)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{pctText(g.averageAccuracy)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{g.sessionsMeasured}</TableCell>
+                    <TableCell>{g.targetMet === null ? "—" : g.targetMet ? "Yes" : "Not yet"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground">No approved plan goals for this case.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="mt-4">
         <CardHeader><CardTitle>Sessions covered</CardTitle></CardHeader>

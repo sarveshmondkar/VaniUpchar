@@ -22,6 +22,7 @@ import PlansList from "@/pages/plans/PlansList";
 import PlanDetail from "@/pages/plans/PlanDetail";
 import PlanEditor from "@/pages/plans/PlanEditor";
 import SessionsList from "@/pages/sessions/SessionsList";
+import AppointmentsPage from "@/pages/appointments/AppointmentsPage";
 import ReportsList from "@/pages/reports/ReportsList";
 import ReportDetail from "@/pages/reports/ReportDetail";
 import FeedbackPage from "@/pages/feedback/FeedbackPage";
@@ -68,6 +69,7 @@ export default function App() {
                 <Route path="/plans/:id/edit" element={guard(MODULES.THERAPY_PLANS, <PlanEditor />, "edit")} />
 
                 <Route path="/sessions" element={guard(MODULES.SESSIONS, <SessionsList />)} />
+                <Route path="/appointments" element={guard(MODULES.APPOINTMENTS, <AppointmentsPage />)} />
 
                 <Route path="/reports" element={guard(MODULES.PROGRESS_REPORTS, <ReportsList />)} />
                 <Route path="/reports/:id" element={guard(MODULES.PROGRESS_REPORTS, <ReportDetail />)} />

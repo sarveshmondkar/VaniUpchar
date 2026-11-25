@@ -10,7 +10,18 @@ const SESSION_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
   plan: { select: { id: true, version: true } },
   case: { select: { id: true, caseNumber: true, therapistId: true, supervisorId: true } },
+  measures: { include: { goal: { select: { id: true, description: true, order: true } } }, orderBy: { goal: { order: "asc" } } },
 };
+
+// Measures may only point at goals of the plan the session was delivered under.
+async function assertGoalsInPlan(planId, measures) {
+  if (!measures?.length) return;
+  const ids = measures.map((m) => m.goalId);
+  const found = await prisma.therapyGoal.count({ where: { planId, id: { in: ids } } });
+  if (found !== ids.length) throw ApiError.badRequest("Every measured goal must belong to the session's therapy plan");
+}
+
+const measuresCreate = (measures) => measures.map(({ goalId, trials, correct, cueLevel, notes }) => ({ goalId, trials, correct, cueLevel, notes }));
 
 async function findScopedSession(instituteId, user, id) {
   const session = await prisma.therapySession.findFirst({
@@ -42,7 +53,7 @@ export async function listSessions(instituteId, user, query) {
       orderBy,
       skip,
       take,
-      include: { createdBy: { select: { id: true, name: true } }, case: { select: { id: true, caseNumber: true } } },
+      include: { createdBy: { select: { id: true, name: true } }, case: { select: { id: true, caseNumber: true } }, measures: true },
     }),
     prisma.therapySession.count({ where }),
   ]);
@@ -68,19 +79,37 @@ export async function createSession(instituteId, actingUser, payload) {
   });
   if (!plan) throw ApiError.conflict("No approved therapy plan found for this case");
 
+  const { measures, appointmentId, ...fields } = payload;
+  await assertGoalsInPlan(plan.id, measures);
+  if (appointmentId) {
+    const appt = await prisma.appointment.findFirst({ where: { id: appointmentId, instituteId, caseId: caseRecord.id } });
+    if (!appt) throw ApiError.badRequest("Appointment not found for this case");
+    if (appt.status !== "SCHEDULED") throw ApiError.conflict("This appointment is already closed");
+  }
+
   const { created, sinceLastReport } = await prisma.$transaction(async (tx) => {
     const { _max } = await tx.therapySession.aggregate({ where: { caseId: caseRecord.id }, _max: { sessionNumber: true } });
 
     const session = await tx.therapySession.create({
       data: {
-        ...payload,
+        ...fields,
         instituteId,
         planId: plan.id,
         sessionNumber: (_max.sessionNumber ?? 0) + 1,
         createdById: actingUser.id,
+        ...(measures?.length ? { measures: { create: measuresCreate(measures) } } : {}),
       },
       include: SESSION_INCLUDE,
     });
+
+    if (appointmentId) {
+      // Guarded on SCHEDULED so two concurrent logs can't both claim the appointment.
+      const { count } = await tx.appointment.updateMany({
+        where: { id: appointmentId, status: "SCHEDULED" },
+        data: { status: payload.status, sessionId: session.id },
+      });
+      if (!count) throw ApiError.conflict("This appointment is already closed");
+    }
 
     // Only completed sessions count towards the 10-session report trigger.
     let counter = caseRecord.sessionsSinceLastReport;
@@ -134,7 +163,14 @@ export async function updateSession(instituteId, actingUser, id, payload) {
   });
   if (locked > 0) throw ApiError.conflict("This session is covered by a submitted progress report and can no longer be edited");
 
-  const updated = await prisma.therapySession.update({ where: { id }, data: payload, include: SESSION_INCLUDE });
+  const { measures, ...fields } = payload;
+  await assertGoalsInPlan(existing.planId, measures);
+
+  const updated = await prisma.therapySession.update({
+    where: { id },
+    data: { ...fields, ...(measures ? { measures: { deleteMany: {}, create: measuresCreate(measures) } } : {}) },
+    include: SESSION_INCLUDE,
+  });
 
   await recordAudit({
     instituteId,

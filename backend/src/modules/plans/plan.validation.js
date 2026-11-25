@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PLAN_STATUS, GOAL_TYPES } from "../../constants/statuses.js";
+import { PLAN_STATUS, GOAL_TYPES, CUE_LEVELS } from "../../constants/statuses.js";
 
 export const listPlansQuerySchema = z.object({
   page: z.string().optional(),
@@ -20,6 +20,10 @@ const goalSchema = z.object({
   goalType: z.enum(GOAL_TYPES).default("SHORT_TERM"),
   description: z.string().min(3).max(2000),
   targetDate: z.coerce.date().optional(),
+  baselinePercent: z.number().int().min(0).max(100).optional(),
+  targetPercent: z.number().int().min(0).max(100).optional(),
+  measurementMethod: z.string().max(300).optional(),
+  cueLevel: z.enum(CUE_LEVELS).optional(),
   activities: z.array(activitySchema).min(1, "Each goal needs at least one activity").max(20),
 });
 

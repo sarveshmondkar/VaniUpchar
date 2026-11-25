@@ -10,4 +10,5 @@ export const casesApi = {
   close: (id, payload) => api.post(`/cases/${id}/close`, payload).then((r) => r.data.data),
   allocations: (id) => api.get(`/cases/${id}/allocations`).then((r) => r.data.data),
   timeline: (id) => api.get(`/cases/${id}/timeline`).then((r) => r.data.data),
+  progress: (id) => api.get(`/cases/${id}/progress`).then((r) => r.data.data),
 };
