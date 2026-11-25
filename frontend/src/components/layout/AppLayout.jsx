@@ -11,6 +11,7 @@ const TITLES = [
   { match: /^\/cases/, title: "Cases" },
   { match: /^\/plans/, title: "Therapy Plans" },
   { match: /^\/sessions/, title: "Sessions" },
+  { match: /^\/appointments/, title: "Appointments" },
   { match: /^\/reports/, title: "Progress Reports" },
   { match: /^\/feedback/, title: "Feedback & Ratings" },
   { match: /^\/users/, title: "Staff" },
@@ -34,8 +35,8 @@ function AppShell() {
   useLiveNotifications();
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
-      <div className="hidden lg:block">
+    <div className="flex h-screen w-full overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
+      <div className="hidden lg:block print:hidden">
         <Sidebar />
       </div>
 
@@ -50,7 +51,7 @@ function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenuClick={() => setMobileOpen(true)} title={title} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 print:overflow-visible print:p-0">
           <Outlet />
         </main>
       </div>

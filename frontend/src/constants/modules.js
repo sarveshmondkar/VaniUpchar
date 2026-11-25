@@ -16,6 +16,7 @@ export const MODULES = {
   MASTERS: "masters",
   REPORT_TEMPLATES: "report_templates",
   CHAT: "chat",
+  APPOINTMENTS: "appointments",
 };
 
 export const MODULE_LIST = Object.values(MODULES);
@@ -36,6 +37,7 @@ export const MODULE_LABELS = {
   masters: "Masters",
   report_templates: "Report templates",
   chat: "Chat",
+  appointments: "Appointments",
 };
 
 export const ROLE_CODES = {
@@ -78,6 +80,13 @@ export const REPORT_STATUS_COLORS = {
   SUBMITTED: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
   APPROVED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
   RETURNED: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+};
+
+export const APPOINTMENT_STATUS_COLORS = {
+  SCHEDULED: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
+  COMPLETED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
+  CANCELLED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
+  MISSED: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
 };
 
 export const SESSION_STATUS_COLORS = {

@@ -54,6 +54,7 @@ model Institute {
   auditLogs       AuditLog[]
   masters         Master[]
   reportTemplates ReportTemplate[]
+  appointments    Appointment[]
 
   @@index([isActive])
   @@map("institutes")
@@ -143,6 +144,8 @@ model User {
   plansCreated        TherapyPlan[]        @relation("PlanCreatedBy")
   plansReviewed       TherapyPlan[]        @relation("PlanReviewedBy")
   sessionsCreated     TherapySession[]     @relation("SessionCreatedBy")
+  appointments        Appointment[]        @relation("AppointmentTherapist")
+  appointmentsCreated Appointment[]        @relation("AppointmentCreatedBy")
   reportsCreated      ProgressReport[]     @relation("ReportCreatedBy")
   reportsReviewed     ProgressReport[]     @relation("ReportReviewedBy")
   feedbackGiven       SupervisorFeedback[] @relation("FeedbackSupervisor")
@@ -244,6 +247,7 @@ model Case {
   createdBy  User?     @relation("CaseCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   allocations CaseAllocation[]
+  appointments Appointment[]
   plans       TherapyPlan[]
   sessions    TherapySession[]
   reports     ProgressReport[]
@@ -386,11 +390,43 @@ model TherapySession {
   plan      TherapyPlan @relation(fields: [planId], references: [id], onUpdate: NoAction)
   createdBy User        @relation("SessionCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   measures  SessionGoalMeasure[]
+  appointment Appointment?
 
   @@unique([caseId, sessionNumber])
   @@index([caseId])
   @@index([instituteId])
   @@map("therapy_sessions")
+}
+
+// A planned visit. Separate from TherapySession, which records what was delivered:
+// an attended appointment is linked to the session logged for it.
+model Appointment {
+  id              String   @id @default(uuid())
+  instituteId     String
+  caseId          String
+  therapistId     String // the case's therapist when scheduled
+  scheduledAt     DateTime
+  durationMinutes Int      @default(45)
+  status          String   @default("SCHEDULED") // SCHEDULED | COMPLETED | MISSED | CANCELLED
+  notes           String?  @db.Text
+  cancelReason    String?
+  sessionId       String?  @unique // set when the attended visit is logged as a session
+  reminderSentAt  DateTime?
+
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute Institute       @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case      Case            @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  therapist User            @relation("AppointmentTherapist", fields: [therapistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy User            @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  session   TherapySession? @relation(fields: [sessionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([instituteId, scheduledAt])
+  @@index([therapistId, scheduledAt])
+  @@index([caseId])
+  @@map("appointments")
 }
 
 // Per-goal data captured in a session: trials attempted and how many were correct.
@@ -428,6 +464,8 @@ model ProgressReport {
   goalsProgress  String? @db.Text
   recommendation String? // CONTINUE | MODIFY_PLAN | DISCHARGE | REFER
   status         String  @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | RETURNED
+  // Frozen copy of what the supervisor reviewed (text, goal outcomes, attendance), taken on each submit.
+  snapshot       Json?
 
   createdById String
   submittedAt DateTime?

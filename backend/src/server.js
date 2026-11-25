@@ -3,6 +3,7 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { initSocket } from "./sockets/index.js";
 import { syncDefaults } from "./utils/syncDefaults.js";
+import { sendDueReminders } from "./modules/appointments/appointment.service.js";
 
 async function bootstrap() {
   try {
@@ -14,6 +15,12 @@ async function bootstrap() {
 
   const server = http.createServer(app);
   initSocket(server);
+
+  // shortcut: in-process timer; move to a job queue when reminders need email/SMS or retries.
+  const runReminders = () =>
+    sendDueReminders().catch((err) => console.error("[reminders] failed:", err.message)); // eslint-disable-line no-console
+  runReminders();
+  setInterval(runReminders, 10 * 60 * 1000).unref();
 
   server.listen(env.port, () => {
     // eslint-disable-next-line no-console

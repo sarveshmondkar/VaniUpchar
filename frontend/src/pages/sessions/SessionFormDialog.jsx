@@ -18,7 +18,14 @@ const today = () => toDateInputValue(new Date());
 const emptyForm = () => ({ caseId: "", sessionDate: today(), durationMinutes: "", status: "COMPLETED", activitiesDone: "", observations: "", patientResponse: "", homeAssignment: "" });
 
 // Create (case fixed via `caseId` or chosen from the therapist's active cases), edit, or read-only view.
-export default function SessionFormDialog({ open, onOpenChange, session, caseId, caseLabel, readOnly = false }) {
+// Local calendar date (the visit's day where the clinic is), not the UTC date.
+const localDate = (d) => {
+  const date = new Date(d);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+// `appointment`: log the session for a booked visit; the visit closes with the session's outcome.
+export default function SessionFormDialog({ open, onOpenChange, session, caseId, caseLabel, appointment, readOnly = false }) {
   const [form, setForm] = useState(emptyForm());
   const [caseName, setCaseName] = useState("");
   const [measures, setMeasures] = useState({}); // goalId -> { trials, correct, cueLevel }
@@ -41,11 +48,15 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
       setCaseName(session.case?.caseNumber || "");
       setMeasures(Object.fromEntries((session.measures || []).map((m) => [m.goalId, { trials: m.trials, correct: m.correct, cueLevel: m.cueLevel || "" }])));
     } else {
-      setForm({ ...emptyForm(), caseId: caseId || "" });
+      setForm({
+        ...emptyForm(),
+        caseId: caseId || "",
+        ...(appointment ? { sessionDate: localDate(appointment.scheduledAt), durationMinutes: appointment.durationMinutes } : {}),
+      });
       setCaseName(caseLabel || "");
       setMeasures({});
     }
-  }, [open, session, caseId, caseLabel]);
+  }, [open, session, caseId, caseLabel, appointment]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const updateMeasure = (goalId, patch) => setMeasures((m) => ({ ...m, [goalId]: { trials: "", correct: "", cueLevel: "", ...m[goalId], ...patch } }));
@@ -78,7 +89,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
     onSuccess: (saved) => {
       toast.success(isEdit ? "Session updated" : `Session #${saved.sessionNumber} logged`);
       if (saved.reportDue) toast.info("10 sessions reached — a progress report is now due.");
-      ["sessions", "session", "cases", "case", "dashboard", "case-progress"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      ["sessions", "session", "cases", "case", "dashboard", "case-progress", "appointments"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       onOpenChange(false);
     },
     onError: (err) => toast.error(extractErrorMessage(err)),
@@ -89,6 +100,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
     if (!form.caseId) return toast.error("Please select a case");
     const payload = cleanPayload({ ...form, durationMinutes: form.durationMinutes === "" ? "" : Number(form.durationMinutes) });
     if (showMeasures) payload.measures = buildMeasures(); // on edit this replaces the saved measures
+    if (appointment && !isEdit) payload.appointmentId = appointment.id;
     mutation.mutate(payload);
   }
 

@@ -79,8 +79,13 @@ export async function createSession(instituteId, actingUser, payload) {
   });
   if (!plan) throw ApiError.conflict("No approved therapy plan found for this case");
 
-  const { measures, ...fields } = payload;
+  const { measures, appointmentId, ...fields } = payload;
   await assertGoalsInPlan(plan.id, measures);
+  if (appointmentId) {
+    const appt = await prisma.appointment.findFirst({ where: { id: appointmentId, instituteId, caseId: caseRecord.id } });
+    if (!appt) throw ApiError.badRequest("Appointment not found for this case");
+    if (appt.status !== "SCHEDULED") throw ApiError.conflict("This appointment is already closed");
+  }
 
   const { created, sinceLastReport } = await prisma.$transaction(async (tx) => {
     const { _max } = await tx.therapySession.aggregate({ where: { caseId: caseRecord.id }, _max: { sessionNumber: true } });
@@ -96,6 +101,15 @@ export async function createSession(instituteId, actingUser, payload) {
       },
       include: SESSION_INCLUDE,
     });
+
+    if (appointmentId) {
+      // Guarded on SCHEDULED so two concurrent logs can't both claim the appointment.
+      const { count } = await tx.appointment.updateMany({
+        where: { id: appointmentId, status: "SCHEDULED" },
+        data: { status: payload.status, sessionId: session.id },
+      });
+      if (!count) throw ApiError.conflict("This appointment is already closed");
+    }
 
     // Only completed sessions count towards the 10-session report trigger.
     let counter = caseRecord.sessionsSinceLastReport;

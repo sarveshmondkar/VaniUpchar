@@ -6,6 +6,7 @@ import { SYSTEM_REPORT_TEMPLATES, REPORT_TYPES } from '../../constants/reportTem
 import { PLAN_STATUS } from '../../constants/statuses.js';
 import { ensureSystemTemplates } from '../../utils/seedMasters.js';
 import { TEMPLATE_VARIABLES, renderText } from './reportTemplate.variables.js';
+import { computeGoalOutcomes, formatGoalOutcomes } from '../../utils/goalOutcomes.js';
 
 export const listVariables = () => TEMPLATE_VARIABLES;
 
@@ -125,6 +126,7 @@ export const renderForCase = async (instituteId, user, id, caseId) => {
     to_session: String(completed.length ? completed[completed.length - 1].sessionNumber : ''),
     session_count: String(completed.length),
     goals_list: (plan?.goals || []).map((g, i) => `${i + 1}. ${g.description}`).join('\n'),
+    goal_outcomes: completed.length ? formatGoalOutcomes(await computeGoalOutcomes(caseId, fromSession, completed[completed.length - 1].sessionNumber)) : '',
     today: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
   };
 

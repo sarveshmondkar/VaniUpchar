@@ -45,6 +45,10 @@ describe("tenant isolation", () => {
       "B message",
     )).id;
 
+    B.appointment = (await expectOk(
+      await b.coordinator.agent.post("/api/appointments").send({ caseId: B.case, scheduledAt: new Date(Date.now() + 864e5).toISOString() }),
+      "B appointment",
+    )).id;
     B.notification = (await expectOk(await b.therapist.agent.get("/api/notifications"), "B notifications"))[0].id;
     B.role = b.roleId("THERAPIST");
     B.template = (await expectOk(await b.admin.get("/api/report-templates"), "B templates")).items[0].id;
@@ -100,6 +104,9 @@ describe("tenant isolation", () => {
       ["post", `/api/chat/conversations/${B.conversation}/messages`, { body: "Hacked" }],
       ["post", `/api/chat/conversations/${B.conversation}/read`],
       ["delete", `/api/chat/messages/${B.message}`],
+      ["patch", `/api/appointments/${B.appointment}`, { notes: "Hacked" }],
+      ["post", `/api/appointments/${B.appointment}/cancel`, { reason: "Hacked" }],
+      ["post", `/api/appointments/${B.appointment}/missed`],
     ];
     for (const [method, url, body] of attempts) {
       const res = await a.admin[method](url).send(body);
@@ -129,6 +136,7 @@ describe("tenant isolation", () => {
       ["/api/feedback", { caseId: B.case, comment: "Cross feedback" }],
       ["/api/ratings", { caseId: B.case, planningScore: 5, sessionHandlingScore: 5, documentationScore: 5, patientRapportScore: 5, professionalismScore: 5 }],
       ["/api/chat/conversations", { userId: b.therapist.id }],
+      ["/api/appointments", { caseId: B.case, scheduledAt: new Date(Date.now() + 2 * 864e5).toISOString() }],
       ["/api/users", { name: "Cross User", email: `cross.${Date.now()}@example.test`, password: "Test-password-123", roleId: B.role }],
     ];
     for (const [url, body] of attempts) {
@@ -163,6 +171,8 @@ describe("tenant isolation", () => {
       "/api/chat/users",
       "/api/chat/conversations",
       `/api/masters/values/${B.masterType}`,
+      "/api/appointments",
+      "/api/dashboard/review-queue",
     ];
     for (const url of lists) {
       const data = await expectOk(await a.admin.get(url), `GET ${url}`);

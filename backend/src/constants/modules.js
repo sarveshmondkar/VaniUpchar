@@ -17,6 +17,7 @@ export const MODULES = {
   MASTERS: "masters",
   REPORT_TEMPLATES: "report_templates",
   CHAT: "chat",
+  APPOINTMENTS: "appointments",
 };
 
 export const MODULE_LIST = Object.values(MODULES);
@@ -57,6 +58,7 @@ const MATRIX = {
     masters: NO_DELETE,
     report_templates: VIEW,
     chat: CHAT,
+    appointments: NO_DELETE,
   },
 
   // Reviews plans + reports, gives feedback and clinical ratings.
@@ -76,6 +78,7 @@ const MATRIX = {
     masters: VIEW,
     report_templates: NO_DELETE,
     chat: CHAT,
+    appointments: VIEW,
   },
 
   // (Student) therapist: writes plans, logs sessions, writes progress reports.
@@ -95,6 +98,7 @@ const MATRIX = {
     masters: VIEW,
     report_templates: VIEW,
     chat: CHAT,
+    appointments: NO_DELETE,
   },
 };
 

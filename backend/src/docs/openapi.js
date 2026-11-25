@@ -13,6 +13,7 @@ import {
 } from "../modules/cases/case.validation.js";
 import { listPlansQuerySchema, createPlanSchema, updatePlanSchema, reviewPlanSchema } from "../modules/plans/plan.validation.js";
 import { listSessionsQuerySchema, createSessionSchema, updateSessionSchema } from "../modules/sessions/session.validation.js";
+import { listAppointmentsQuerySchema, createAppointmentSchema, updateAppointmentSchema, cancelAppointmentSchema } from "../modules/appointments/appointment.validation.js";
 import { listReportsQuerySchema, createReportSchema, updateReportSchema, reviewReportSchema } from "../modules/reports/report.validation.js";
 import { listFeedbackQuerySchema, createFeedbackSchema } from "../modules/feedback/feedback.validation.js";
 import { listRatingsQuerySchema, rateCaseSchema } from "../modules/ratings/rating.validation.js";
@@ -103,6 +104,13 @@ const ENDPOINTS = [
   ["get", "/sessions/{id}", "Sessions", "Get a session", { id: true, access: "Role-scoped." }],
   ["patch", "/sessions/{id}", "Sessions", "Edit a session", { id: true, body: updateSessionSchema, conflict: true, access: "Allocated therapist. Locked once covered by a submitted/approved report." }],
 
+  // ---- Appointments
+  ["get", "/appointments", "Appointments", "List appointments in a date range", { query: listAppointmentsQuerySchema, access: "Role-scoped. Defaults to the next 7 days; at most 62 days per request." }],
+  ["post", "/appointments", "Appointments", "Book an appointment", { status: 201, body: createAppointmentSchema, conflict: true, access: "Permission `appointments:create`. Case must be allocated and open; the therapist cannot be double-booked." }],
+  ["patch", "/appointments/{id}", "Appointments", "Reschedule or edit notes", { id: true, body: updateAppointmentSchema, conflict: true, access: "Only while SCHEDULED. A new time re-arms the reminder." }],
+  ["post", "/appointments/{id}/cancel", "Appointments", "Cancel with a reason", { id: true, body: cancelAppointmentSchema, conflict: true, access: "Only while SCHEDULED." }],
+  ["post", "/appointments/{id}/missed", "Appointments", "Mark a no-show", { id: true, conflict: true, access: "Only after the start time. Attended visits are closed by logging a session with `appointmentId`." }],
+
   // ---- Progress reports
   ["get", "/reports", "Progress reports", "List progress reports", { list: true, query: listReportsQuerySchema, access: "Role-scoped." }],
   ["post", "/reports", "Progress reports", "Create a progress report", { status: 201, body: createReportSchema, conflict: true, access: "Allocated therapist. Needs at least 10 completed sessions since the last report; the session range is computed by the server." }],
@@ -120,6 +128,7 @@ const ENDPOINTS = [
 
   // ---- Dashboard
   ["get", "/dashboard", "Dashboard", "Role-specific dashboard counters", { access: "Payload differs for therapist, supervisor and admin/coordinator." }],
+  ["get", "/dashboard/review-queue", "Dashboard", "Plans and reports awaiting review, oldest first", { access: "Supervisor (own cases) or Admin. Items waiting `slaDays` or longer are flagged `overdue`." }],
   ["get", "/dashboard/workload", "Dashboard", "Open-case load per therapist and supervisor", { access: "Admin, Coordinator." }],
 
   // ---- Masters

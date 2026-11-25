@@ -24,6 +24,7 @@ import auditRoutes from "./modules/audit/audit.routes.js";
 import masterRoutes from './modules/masters/masters.routes.js';
 import reportTemplateRoutes from './modules/reportTemplates/reportTemplate.routes.js';
 import chatRoutes from "./modules/chat/chat.routes.js";
+import appointmentRoutes from "./modules/appointments/appointment.routes.js";
 
 const app = express();
 app.set("trust proxy", env.trustProxy);
@@ -65,6 +66,7 @@ app.use("/api/audit-logs", auditRoutes);
 app.use('/api/masters', masterRoutes);
 app.use('/api/report-templates', reportTemplateRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/appointments", appointmentRoutes);
 
 /**
  * 404 + GLOBAL ERROR HANDLER

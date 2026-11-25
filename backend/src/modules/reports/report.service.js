@@ -5,6 +5,10 @@ import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
 import { scopeForUser, findScopedCase, assertCaseTherapist, assertCaseSupervisor } from "../../utils/caseAccess.js";
 import { CASE_STATUS, REPORT_STATUS, OPEN_REPORT_STATUSES, REPORT_SESSION_THRESHOLD } from "../../constants/statuses.js";
+import { computeGoalOutcomes, computeAttendance, formatGoalOutcomes } from "../../utils/goalOutcomes.js";
+
+// What the supervisor reviews is frozen; drafts and returned reports show live data.
+const FROZEN_STATUSES = [REPORT_STATUS.SUBMITTED, REPORT_STATUS.APPROVED];
 
 const REPORT_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
@@ -66,7 +70,14 @@ export async function getReport(instituteId, user, id) {
     orderBy: { sessionNumber: "asc" },
     select: { id: true, sessionNumber: true, sessionDate: true, status: true, activitiesDone: true, observations: true },
   });
-  return { ...report, sessions };
+  const frozen = FROZEN_STATUSES.includes(report.status) && report.snapshot;
+  const [goalOutcomes, attendance] = frozen
+    ? [report.snapshot.goals, report.snapshot.attendance]
+    : await Promise.all([
+        computeGoalOutcomes(report.caseId, report.fromSession, report.toSession),
+        computeAttendance(report.caseId, report.fromSession, report.toSession),
+      ]);
+  return { ...report, sessions, goalOutcomes, attendance };
 }
 
 export async function createReport(instituteId, actingUser, { caseId, ...fields }) {
@@ -92,13 +103,19 @@ export async function createReport(instituteId, actingUser, { caseId, ...fields 
     );
   }
 
+  const toSession = completed[completed.length - 1].sessionNumber;
+  // Left blank, "progress against goals" starts from the recorded goal data for the clinician to edit.
+  if (!fields.goalsProgress?.trim()) {
+    fields.goalsProgress = formatGoalOutcomes(await computeGoalOutcomes(caseId, fromSession, toSession)) || undefined;
+  }
+
   const created = await prisma.progressReport.create({
     data: {
       instituteId,
       caseId,
       reportNumber: last ? last.reportNumber + 1 : 1,
       fromSession,
-      toSession: completed[completed.length - 1].sessionNumber,
+      toSession,
       createdById: actingUser.id,
       ...fields,
     },
@@ -150,9 +167,31 @@ export async function submitReport(instituteId, actingUser, id) {
   }
   if (!existing.case.supervisorId) throw ApiError.conflict("This case has no supervisor allocated");
 
+  const submittedAt = new Date();
+  const [goals, attendance, staff] = await Promise.all([
+    computeGoalOutcomes(existing.caseId, existing.fromSession, existing.toSession),
+    computeAttendance(existing.caseId, existing.fromSession, existing.toSession),
+    prisma.case.findUnique({ where: { id: existing.caseId }, select: { therapist: { select: { name: true } }, supervisor: { select: { name: true } } } }),
+  ]);
+  const snapshot = {
+    capturedAt: submittedAt,
+    reportNumber: existing.reportNumber,
+    caseNumber: existing.case.caseNumber,
+    patient: { name: existing.case.patient.name, patientCode: existing.case.patient.patientCode },
+    therapistName: staff?.therapist?.name ?? null,
+    supervisorName: staff?.supervisor?.name ?? null,
+    fromSession: existing.fromSession,
+    toSession: existing.toSession,
+    attendance,
+    goals,
+    summary: existing.summary,
+    goalsProgress: existing.goalsProgress,
+    recommendation: existing.recommendation,
+  };
+
   const updated = await prisma.progressReport.update({
     where: { id },
-    data: { status: REPORT_STATUS.SUBMITTED, submittedAt: new Date(), reviewedById: null, reviewedAt: null, supervisorRemarks: null },
+    data: { status: REPORT_STATUS.SUBMITTED, submittedAt, snapshot, reviewedById: null, reviewedAt: null, supervisorRemarks: null },
     include: REPORT_INCLUDE,
   });
 

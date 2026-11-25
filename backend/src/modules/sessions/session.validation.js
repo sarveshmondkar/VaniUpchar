@@ -39,9 +39,11 @@ export const createSessionSchema = z.object({
   observations: z.string().max(5000).optional(),
   patientResponse: z.string().max(5000).optional(),
   homeAssignment: z.string().max(3000).optional(),
+  // Logging the session for a booked appointment closes that appointment with the same outcome.
+  appointmentId: z.string().uuid().optional(),
   // On update, supplying `measures` replaces the session's measures.
   measures: measuresSchema.optional(),
 });
 
 // Status and case are fixed once logged (they drive the session counters).
-export const updateSessionSchema = createSessionSchema.omit({ caseId: true, status: true }).partial();
+export const updateSessionSchema = createSessionSchema.omit({ caseId: true, status: true, appointmentId: true }).partial();

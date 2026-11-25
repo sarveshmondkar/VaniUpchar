@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FolderHeart, ClipboardCheck, FileClock, Hourglass, UserPlus, Users, UserRound, Star, Undo2, PencilLine } from "lucide-react";
+import { FolderHeart, ClipboardCheck, FileClock, Hourglass, UserPlus, Users, UserRound, Star, Undo2, PencilLine, AlertTriangle } from "lucide-react";
 import { dashboardApi } from "@/api/dashboard.api";
 import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
@@ -89,6 +89,54 @@ function WorkloadTable({ title, rows }) {
   );
 }
 
+// Plans and reports awaiting review, oldest first, with overdue ones flagged.
+function ReviewQueue() {
+  const navigate = useNavigate();
+  const { data } = useQuery({ queryKey: ["dashboard", "review-queue"], queryFn: dashboardApi.reviewQueue });
+  if (!data) return null;
+  const overdue = data.items.filter((i) => i.overdue).length;
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader>
+        <CardTitle>Review queue</CardTitle>
+        <CardDescription>
+          {data.items.length ? `${data.items.length} waiting, oldest first.` : "Nothing waiting for review."}
+          {overdue ? ` ${overdue} waiting ${data.slaDays}+ days.` : ""}
+        </CardDescription>
+      </CardHeader>
+      {data.items.length ? (
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Case</TableHead>
+                <TableHead>Therapist</TableHead>
+                <TableHead className="text-right">Waiting</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.map((i) => (
+                <TableRow key={`${i.type}-${i.id}`} className="cursor-pointer" onClick={() => navigate(i.type === "PLAN" ? `/plans/${i.id}` : `/reports/${i.id}`)}>
+                  <TableCell className="font-medium">{i.label}</TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs">{i.caseNumber}</span> · {i.patientName}
+                  </TableCell>
+                  <TableCell>{i.therapistName || "—"}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums", i.overdue && "font-semibold text-destructive")}>
+                    {i.overdue ? <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-label="Overdue" /> : null}
+                    {i.waitingDays === 0 ? "Today" : `${i.waitingDays} day${i.waitingDays === 1 ? "" : "s"}`}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, can, isAdmin, isCoordinator, isSupervisor, isTherapist } = usePermission();
@@ -156,6 +204,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {(isSupervisor || isAdmin) && <ReviewQueue />}
         <StatusBreakdown counts={data.casesByStatus} onSelect={goCases} />
         {showWorkload && workload.data ? (
           <>
