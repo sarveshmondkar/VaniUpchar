@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { AudioLines } from "lucide-react";
 
 // Decorative speech-wave bars (pure CSS animation).
@@ -8,7 +8,7 @@ export default function AuthLayout() {
   return (
     <div className="flex min-h-screen w-full bg-background">
       <div className="auth-backdrop hidden w-1/2 flex-col justify-between p-12 text-primary-foreground lg:flex">
-        <div className="flex items-center gap-3">
+        <Link to="/" className="flex w-fit items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
             <AudioLines className="h-6 w-6" />
           </div>
@@ -16,7 +16,7 @@ export default function AuthLayout() {
             <p className="text-2xl font-extrabold tracking-tight text-white">VaniUpchar</p>
             <p className="text-xs font-medium text-white/70">वाणी उपचार · Speech-Language Therapy</p>
           </div>
-        </div>
+        </Link>
 
         <div className="max-w-md">
           <div className="mb-8 flex h-24 items-end gap-1.5" aria-hidden="true">
@@ -41,12 +41,12 @@ export default function AuthLayout() {
       </div>
 
       <div className="flex w-full flex-col items-center justify-center p-6 lg:w-1/2">
-        <div className="mb-8 flex items-center gap-2 lg:hidden">
+        <Link to="/" className="mb-8 flex items-center gap-2 lg:hidden">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <AudioLines className="h-5 w-5" />
           </div>
           <p className="text-xl font-extrabold tracking-tight text-primary">VaniUpchar</p>
-        </div>
+        </Link>
         <div className="w-full max-w-md">
           <Outlet />
         </div>

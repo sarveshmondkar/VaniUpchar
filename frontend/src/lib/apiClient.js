@@ -27,7 +27,8 @@ api.interceptors.response.use(
         await refreshPromise;
         return api(originalRequest);
       } catch (refreshError) {
-        window.location.hash = "#/login";
+        // The startup /auth/me check just means "signed out": ProtectedRoute shows the landing page or the login page.
+        if (!/\/auth\/me(\?|$)/.test(originalRequest.url || "")) window.location.hash = "#/login";
         return Promise.reject(refreshError);
       }
     }

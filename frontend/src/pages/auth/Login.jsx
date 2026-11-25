@@ -8,15 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-// Accounts created by `npm run seed` on the backend (development only).
-const DEMO_PASSWORD = "ChangeMe123!";
-const DEMO_ACCOUNTS = [
-  { label: "Admin", email: "admin@demo-institute.test" },
-  { label: "Coordinator", email: "coordinator@demo-institute.test" },
-  { label: "Supervisor", email: "supervisor@demo-institute.test" },
-  { label: "Therapist", email: "therapist@demo-institute.test" },
-];
-
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -60,19 +51,6 @@ export default function Login() {
           {isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-
-      {import.meta.env.DEV ? (
-        <div className="mt-6 rounded-xl border border-dashed border-border bg-secondary/40 p-3">
-          <p className="mb-2 text-xs font-semibold text-muted-foreground">Demo accounts (after `npm run seed`)</p>
-          <div className="flex flex-wrap gap-2">
-            {DEMO_ACCOUNTS.map((a) => (
-              <Button key={a.email} type="button" size="sm" variant="outline" onClick={() => setForm({ email: a.email, password: DEMO_PASSWORD })}>
-                {a.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      ) : null}
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New institute?{" "}
