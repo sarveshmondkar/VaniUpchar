@@ -15,8 +15,27 @@ function toBool(value, fallback) {
   return String(value).toLowerCase() === "true";
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+
+// In production, refuse to boot with missing or weak signing secrets.
+function secret(name, devFallback) {
+  const value = process.env[name];
+  if (!isProduction) return value || devFallback;
+  if (!value || value.length < 32 || value.startsWith("dev_")) {
+    throw new Error(`[env] ${name} must be set to a random value of at least 32 characters in production`);
+  }
+  return value;
+}
+
+if (isProduction && !process.env.DATABASE_URL) throw new Error("[env] DATABASE_URL is required in production");
+if (isProduction && process.env.JWT_ACCESS_SECRET && process.env.JWT_ACCESS_SECRET === process.env.JWT_REFRESH_SECRET) {
+  throw new Error("[env] JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ");
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
+  // Number of reverse proxies in front of the app (for correct req.ip). 0 = none.
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
   port: Number(process.env.PORT) || 9082,
   corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
   // Swagger UI at /api/docs. On by default outside production.
@@ -45,8 +64,8 @@ export const env = {
   },
 
   jwt: {
-    accessSecret: required("JWT_ACCESS_SECRET", "dev_access_secret"),
-    refreshSecret: required("JWT_REFRESH_SECRET", "dev_refresh_secret"),
+    accessSecret: secret("JWT_ACCESS_SECRET", "dev_access_secret"),
+    refreshSecret: secret("JWT_REFRESH_SECRET", "dev_refresh_secret"),
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "15m",
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   },

@@ -183,7 +183,7 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
       },
     });
 
-    return tx.case.update({
+    const caseRecord = await tx.case.update({
       where: { id },
       data: {
         therapistId,
@@ -194,17 +194,19 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
       },
       include: CASE_LIST_INCLUDE,
     });
-  });
 
-  await recordAudit({
-    instituteId,
-    userId: actingUser.id,
-    action: "ALLOCATE",
-    module: "cases",
-    entityType: "Case",
-    entityId: id,
-    oldValues: { therapistId: existing.therapistId, supervisorId: existing.supervisorId },
-    newValues: { therapistId, supervisorId, remarks },
+    await recordAudit({
+      instituteId,
+      userId: actingUser.id,
+      action: "ALLOCATE",
+      module: "cases",
+      entityType: "Case",
+      entityId: id,
+      oldValues: { therapistId: existing.therapistId, supervisorId: existing.supervisorId },
+      newValues: { therapistId, supervisorId, remarks },
+      tx,
+    });
+    return caseRecord;
   });
 
   await notifyCaseAllocated({
@@ -230,21 +232,23 @@ export async function closeCase(instituteId, actingUser, id, { status, reason })
   const now = new Date();
   const updated = await prisma.$transaction(async (tx) => {
     await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
-    return tx.case.update({
+    const caseRecord = await tx.case.update({
       where: { id },
       data: { status, closedAt: now, closureReason: reason ?? null, updatedById: actingUser.id },
     });
-  });
 
-  await recordAudit({
-    instituteId,
-    userId: actingUser.id,
-    action: "UPDATE",
-    module: "cases",
-    entityType: "Case",
-    entityId: id,
-    oldValues: { status: existing.status },
-    newValues: { status, reason },
+    await recordAudit({
+      instituteId,
+      userId: actingUser.id,
+      action: "UPDATE",
+      module: "cases",
+      entityType: "Case",
+      entityId: id,
+      oldValues: { status: existing.status },
+      newValues: { status, reason },
+      tx,
+    });
+    return caseRecord;
   });
 
   const recipients = [existing.therapistId, existing.supervisorId].filter((uid) => uid && uid !== actingUser.id);

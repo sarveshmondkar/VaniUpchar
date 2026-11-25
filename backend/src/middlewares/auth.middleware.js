@@ -35,6 +35,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   if (!user) throw ApiError.unauthorized("User not found or inactive");
   if (!user.institute.isActive) throw ApiError.forbidden("Institute account is inactive");
+  if (!user.role.isActive) throw ApiError.forbidden("Your role has been deactivated");
 
   req.user = user;
   req.instituteId = user.instituteId;

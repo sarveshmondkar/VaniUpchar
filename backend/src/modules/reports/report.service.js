@@ -206,18 +206,18 @@ export async function reviewReport(instituteId, actingUser, id, { decision, rema
         },
       });
     }
+    await recordAudit({
+      instituteId,
+      userId: actingUser.id,
+      action: decision === REPORT_STATUS.APPROVED ? "APPROVE" : "RETURN",
+      module: "progress_reports",
+      entityType: "ProgressReport",
+      entityId: id,
+      oldValues: { status: existing.status },
+      newValues: { status: decision, remarks },
+      tx,
+    });
     return { updated: report, remaining: remainingCount };
-  });
-
-  await recordAudit({
-    instituteId,
-    userId: actingUser.id,
-    action: decision === REPORT_STATUS.APPROVED ? "APPROVE" : "RETURN",
-    module: "progress_reports",
-    entityType: "ProgressReport",
-    entityId: id,
-    oldValues: { status: existing.status },
-    newValues: { status: decision, remarks },
   });
 
   await notifyUsers({

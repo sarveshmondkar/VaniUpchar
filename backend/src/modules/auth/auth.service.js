@@ -97,6 +97,7 @@ export async function login({ email, password }, req) {
 
   const matches = await bcrypt.compare(password, user.password);
   if (!matches) throw ApiError.unauthorized("Invalid email or password");
+  if (!user.role.isActive) throw ApiError.forbidden("Your role has been deactivated");
 
   const { accessToken, refreshToken } = await issueTokens(user);
   await prisma.user.update({ where: { id: user.id }, data: { lastLogin: new Date() } });
@@ -118,7 +119,7 @@ export async function refresh(refreshToken) {
   }
 
   const user = await prisma.user.findFirst({
-    where: { id: payload.sub, isActive: true, deletedAt: null },
+    where: { id: payload.sub, isActive: true, deletedAt: null, role: { isActive: true }, institute: { isActive: true } },
   });
   if (!user || !user.refreshTokenHash) throw ApiError.unauthorized("Session expired, please log in again");
 
