@@ -30,8 +30,8 @@ export const REPORT_STATUS = {
   RETURNED: "RETURNED",
 };
 
-// A progress report becomes due after this many sessions since the last one.
-export const REPORT_SESSION_THRESHOLD = 10;
+// Clinical rating criteria (ClinicalRating columns). Each institute weights them for the overall score.
+export const RATING_CRITERIA = ["planningScore", "sessionHandlingScore", "documentationScore", "patientRapportScore", "professionalismScore"];
 
 export const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
 // Level of clinician support (cueing) needed for a response.

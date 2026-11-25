@@ -4,7 +4,7 @@ Speech-Language Therapy Clinical Services platform (Smart India Hackathon 2024, 
 Ministry of Social Justice and Empowerment).
 
 Digitizes the clinical cycle: **case allocation → therapy plan → supervisor review → sessions →
-progress report (after ≥10 sessions) → supervisor evaluation → feedback + clinical rating**, repeating until
+progress report (after the institute's session threshold, default 10) → supervisor evaluation → feedback + clinical rating**, repeating until
 the case is *improved* or *discontinued*.
 
 Stack and structure follow the ZoopLegal codebase: Express (ESM) · Prisma 7 + PostgreSQL · Zod ·

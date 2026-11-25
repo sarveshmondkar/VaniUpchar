@@ -1,17 +1,24 @@
+# API_UPSTREAM (host:port of the API) is filled in by the nginx image at startup.
+# Behind a TLS-terminating proxy (Render, Railway) keep its X-Forwarded-Proto instead of our plain-HTTP $scheme.
+map $http_x_forwarded_proto $forwarded_proto {
+  default $http_x_forwarded_proto;
+  "" $scheme;
+}
+
 server {
   listen 80;
   root /usr/share/nginx/html;
   client_max_body_size 12m; # chat uploads (backend default limit is 10 MB)
 
   location /api/ {
-    proxy_pass http://backend:9082;
+    proxy_pass http://${API_UPSTREAM};
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
   }
 
   location /socket.io/ {
-    proxy_pass http://backend:9082;
+    proxy_pass http://${API_UPSTREAM};
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";

@@ -84,7 +84,7 @@ export default function UsersList() {
         row.id === me?.id ? null : (
           <div className="flex justify-end gap-1">
             {can(MODULES.USERS, "edit") && (
-              <Button variant="ghost" size="icon" onClick={() => { setEditing(row); setFormOpen(true); }}>
+              <Button variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row); setFormOpen(true); }}>
                 <Pencil className="h-4 w-4" />
               </Button>
             )}

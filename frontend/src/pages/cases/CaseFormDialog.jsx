@@ -71,8 +71,8 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
           <div className="col-span-2 space-y-1.5">
-            <Label>Patient *</Label>
-            <PatientPicker
+            <Label htmlFor="patient-picker">Patient *</Label>
+            <PatientPicker id="patient-picker"
               value={form.patientId}
               label={patientName}
               disabled={isEdit || lockPatient}
@@ -91,12 +91,12 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
             <Textarea id="diagnosis" rows={2} value={form.diagnosis} onChange={(e) => update("diagnosis", e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Case type</Label>
-            <MasterSelect code="DISORDER_TYPE" value={form.caseType} onChange={(v) => update("caseType", v)} placeholder="Select type" />
+            <Label htmlFor="case-type">Case type</Label>
+            <MasterSelect id="case-type" code="DISORDER_TYPE" value={form.caseType} onChange={(v) => update("caseType", v)} placeholder="Select type" />
           </div>
           <div className="space-y-1.5">
-            <Label>Priority</Label>
-            <MasterSelect code="PRIORITY" value={form.priority} onChange={(v) => update("priority", v)} />
+            <Label htmlFor="case-priority">Priority</Label>
+            <MasterSelect id="case-priority" code="PRIORITY" value={form.priority} onChange={(v) => update("priority", v)} />
           </div>
           <DialogFooter className="col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

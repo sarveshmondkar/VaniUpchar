@@ -1,8 +1,8 @@
-import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { putObject } from "../../utils/storage.js";
 
 // Allow-list of uploadable types. The extension picks the stored MIME type
 // (the client-supplied one is never trusted) and the first bytes are checked
@@ -45,10 +45,7 @@ export function sanitizeFileName(name) {
   return clean.slice(-150) || "file";
 }
 
-const uploadRoot = () => path.resolve(process.cwd(), env.chat.uploadDir);
-export const filePathFor = (storageKey) => path.join(uploadRoot(), path.basename(storageKey));
-
-// Validates a raw upload and writes it to disk. Returns metadata for the DB row.
+// Validates a raw upload and stores it (disk or bucket). Returns metadata for the DB row.
 export async function saveUpload(buffer, rawName) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw ApiError.badRequest("The file is empty");
   if (buffer.length > maxUploadBytes()) throw new ApiError(413, `File is larger than ${env.chat.maxUploadMb} MB`);
@@ -60,8 +57,7 @@ export async function saveUpload(buffer, rawName) {
   if (type.check && !type.check(buffer)) throw ApiError.badRequest("The file content does not match its extension");
 
   const storageKey = `${crypto.randomUUID()}.${ext}`;
-  await fs.mkdir(uploadRoot(), { recursive: true });
-  await fs.writeFile(filePathFor(storageKey), buffer, { flag: "wx" });
+  await putObject(storageKey, buffer, type.mime);
 
   return { fileName, mimeType: type.mime, kind: type.kind, size: buffer.length, storageKey };
 }

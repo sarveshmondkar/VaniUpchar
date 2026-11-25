@@ -54,7 +54,7 @@ export default function ReportDetail() {
   const reviewMutation = useMutation({
     mutationFn: (payload) => reportsApi.review(id, payload),
     onSuccess: (updated) => {
-      toast.success(updated.status === "APPROVED" ? "Report approved — next 10-session cycle started" : "Report returned to the therapist");
+      toast.success(updated.status === "APPROVED" ? "Report approved — next report cycle started" : "Report returned to the therapist");
       setReviewOpen(false);
       refresh();
     },
@@ -213,7 +213,7 @@ export default function ReportDetail() {
         open={reviewOpen}
         onOpenChange={setReviewOpen}
         title={`Evaluate report #${report.reportNumber}`}
-        description="Approving starts the next 10-session cycle. Returning sends it back to the therapist for corrections."
+        description="Approving starts the next report cycle. Returning sends it back to the therapist for corrections."
         approveValue="APPROVED"
         rejectValue="RETURNED"
         rejectLabel="Return"

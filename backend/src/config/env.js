@@ -63,6 +63,18 @@ export const env = {
     maxUploadMb: Number(process.env.CHAT_MAX_UPLOAD_MB) || 10,
   },
 
+  // Set S3_BUCKET to keep uploads in an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO) instead of CHAT_UPLOAD_DIR.
+  storage: {
+    s3: {
+      bucket: process.env.S3_BUCKET || "",
+      region: process.env.S3_REGION || "auto",
+      endpoint: process.env.S3_ENDPOINT || undefined, // R2: https://<account>.r2.cloudflarestorage.com
+      forcePathStyle: toBool(process.env.S3_FORCE_PATH_STYLE, false), // true for MinIO
+      accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "",
+    },
+  },
+
   jwt: {
     accessSecret: secret("JWT_ACCESS_SECRET", "dev_access_secret"),
     refreshSecret: secret("JWT_REFRESH_SECRET", "dev_refresh_secret"),

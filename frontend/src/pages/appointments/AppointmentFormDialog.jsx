@@ -76,8 +76,8 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
           <div className="col-span-2 space-y-1.5">
-            <Label>Case *</Label>
-            <CasePicker
+            <Label htmlFor="case-picker">Case *</Label>
+            <CasePicker id="case-picker"
               value={caseId}
               label={caseName}
               status="ALLOCATED,ACTIVE"

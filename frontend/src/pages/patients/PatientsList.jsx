@@ -76,12 +76,12 @@ export default function PatientsList() {
       render: (row) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {can(MODULES.PATIENTS, "edit") && (
-            <Button variant="ghost" size="icon" onClick={() => { setEditing(row); setFormOpen(true); }}>
+            <Button variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row); setFormOpen(true); }}>
               <Pencil className="h-4 w-4" />
             </Button>
           )}
           {can(MODULES.PATIENTS, "delete") && (
-            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
+            <Button variant="ghost" size="icon" aria-label={`Delete ${row.name}`} onClick={() => setDeleteTarget(row)}>
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
           )}

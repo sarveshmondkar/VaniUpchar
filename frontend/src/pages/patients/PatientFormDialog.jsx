@@ -66,9 +66,9 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
             <Input id="dateOfBirth" type="date" max={toDateInputValue(new Date())} value={form.dateOfBirth} onChange={(e) => update("dateOfBirth", e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Gender</Label>
+            <Label htmlFor="patient-gender">Gender</Label>
             <Select value={form.gender || undefined} onValueChange={(v) => update("gender", v)}>
-              <SelectTrigger>
+              <SelectTrigger id="patient-gender">
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
               <SelectContent>

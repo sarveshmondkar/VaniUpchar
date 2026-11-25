@@ -80,9 +80,9 @@ export default function UserFormDialog({ open, onOpenChange, user }) {
             </>
           )}
           <div className="space-y-1.5">
-            <Label>Role *</Label>
+            <Label htmlFor="user-role">Role *</Label>
             <Select value={form.roleId || undefined} onValueChange={(v) => update("roleId", v)}>
-              <SelectTrigger>
+              <SelectTrigger id="user-role">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>

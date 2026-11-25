@@ -1,13 +1,14 @@
 import { patientsApi } from "@/api/patients.api";
 import EntityPicker from "@/components/common/EntityPicker";
 
-export default function PatientPicker({ value, label, onSelect, disabled }) {
+export default function PatientPicker({ value, label, onSelect, disabled, id }) {
   return (
     <EntityPicker
       value={value}
       label={label}
       onSelect={onSelect}
       disabled={disabled}
+      id={id}
       placeholder="Select patient…"
       searchPlaceholder="Search by name or code…"
       queryKey="patients-picker"

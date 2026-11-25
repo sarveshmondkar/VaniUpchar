@@ -91,12 +91,12 @@ export default function CasesList() {
               </Button>
             )}
             {can(MODULES.CASES, "edit") && !closed && (
-              <Button variant="ghost" size="icon" onClick={() => { setEditing(row); setFormOpen(true); }}>
+              <Button variant="ghost" size="icon" aria-label={`Edit case ${row.caseNumber}`} onClick={() => { setEditing(row); setFormOpen(true); }}>
                 <Pencil className="h-4 w-4" />
               </Button>
             )}
             {can(MODULES.CASES, "delete") && (
-              <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
+              <Button variant="ghost" size="icon" aria-label={`Delete case ${row.caseNumber}`} onClick={() => setDeleteTarget(row)}>
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             )}
@@ -135,7 +135,7 @@ export default function CasesList() {
           type="button"
           variant={filters.reportDue === "true" ? "default" : "outline"}
           onClick={() => setFilter("reportDue", filters.reportDue === "true" ? "all" : "true")}
-          title="Active cases that have reached 10 sessions since the last report"
+          title="Active cases that have reached the session threshold since the last report"
         >
           <Hourglass className="h-4 w-4" /> Report due
         </Button>

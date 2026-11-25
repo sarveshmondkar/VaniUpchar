@@ -17,6 +17,7 @@ import { listAppointmentsQuerySchema, createAppointmentSchema, updateAppointment
 import { listReportsQuerySchema, createReportSchema, updateReportSchema, reviewReportSchema } from "../modules/reports/report.validation.js";
 import { listFeedbackQuerySchema, createFeedbackSchema } from "../modules/feedback/feedback.validation.js";
 import { listRatingsQuerySchema, rateCaseSchema } from "../modules/ratings/rating.validation.js";
+import { updateRulesSchema } from "../modules/institute/institute.validation.js";
 import { listNotificationsQuerySchema } from "../modules/notifications/notification.validation.js";
 import { listAuditQuerySchema } from "../modules/audit/audit.validation.js";
 import { optionsQuerySchema, createMasterBodySchema, updateMasterBodySchema } from "../modules/masters/masters.validation.js";
@@ -100,7 +101,7 @@ const ENDPOINTS = [
 
   // ---- Sessions
   ["get", "/sessions", "Sessions", "List sessions", { list: true, query: listSessionsQuerySchema, access: "Role-scoped." }],
-  ["post", "/sessions", "Sessions", "Log a therapy session", { status: 201, body: createSessionSchema, conflict: true, access: "Allocated therapist, case must be ACTIVE (approved plan). Fires a 'report due' alert when 10 completed sessions are reached." }],
+  ["post", "/sessions", "Sessions", "Log a therapy session", { status: 201, body: createSessionSchema, conflict: true, access: "Allocated therapist, case must be ACTIVE (approved plan). Fires a 'report due' alert when the institute's session threshold is reached." }],
   ["get", "/sessions/{id}", "Sessions", "Get a session", { id: true, access: "Role-scoped." }],
   ["patch", "/sessions/{id}", "Sessions", "Edit a session", { id: true, body: updateSessionSchema, conflict: true, access: "Allocated therapist. Locked once covered by a submitted/approved report." }],
 
@@ -113,13 +114,17 @@ const ENDPOINTS = [
   ["post", "/appointments/{id}/cancel", "Appointments", "Cancel with a reason", { id: true, body: cancelAppointmentSchema, conflict: true, access: "Only while SCHEDULED. `series: true` also cancels the later visits of the same weekly booking." }],
   ["post", "/appointments/{id}/missed", "Appointments", "Mark a no-show", { id: true, conflict: true, access: "Only after the start time. Attended visits are closed by logging a session with `appointmentId`." }],
 
+  // ---- Institute rules
+  ["get", "/institute/rules", "Institute", "Report threshold and rating weights", { access: "Any signed-in user of the institute." }],
+  ["put", "/institute/rules", "Institute", "Change the report threshold or rating weights", { body: updateRulesSchema, access: "Admin only. `reportSessionThreshold` 1–50; `ratingWeights` needs all five criteria, each 1–5." }],
+
   // ---- Progress reports
   ["get", "/reports", "Progress reports", "List progress reports", { list: true, query: listReportsQuerySchema, access: "Role-scoped." }],
-  ["post", "/reports", "Progress reports", "Create a progress report", { status: 201, body: createReportSchema, conflict: true, access: "Allocated therapist. Needs at least 10 completed sessions since the last report; the session range is computed by the server." }],
+  ["post", "/reports", "Progress reports", "Create a progress report", { status: 201, body: createReportSchema, conflict: true, access: "Allocated therapist. Needs at least the institute's threshold of completed sessions (default 10) since the last report; the session range is computed by the server." }],
   ["get", "/reports/{id}", "Progress reports", "Get a report with the sessions it covers", { id: true, access: "Role-scoped." }],
   ["patch", "/reports/{id}", "Progress reports", "Edit a draft / returned report", { id: true, body: updateReportSchema, conflict: true, access: "Allocated therapist." }],
   ["post", "/reports/{id}/submit", "Progress reports", "Submit the report for evaluation", { id: true, conflict: true, access: "Allocated therapist. Notifies the supervisor." }],
-  ["post", "/reports/{id}/review", "Progress reports", "Approve or return the report", { id: true, body: reviewReportSchema, conflict: true, access: "Supervisor of the case, or Admin. Approval starts the next 10-session cycle." }],
+  ["post", "/reports/{id}/review", "Progress reports", "Approve or return the report", { id: true, body: reviewReportSchema, conflict: true, access: "Supervisor of the case, or Admin. Approval starts the next report cycle." }],
 
   // ---- Feedback & ratings
   ["get", "/feedback", "Feedback & ratings", "List supervisor feedback", { list: true, query: listFeedbackQuerySchema, access: "Role-scoped." }],
@@ -178,7 +183,7 @@ const TAG_DESCRIPTIONS = {
   Cases: "Therapy cases: registration, allocation, closure.",
   "Therapy plans": "Goals and activities written by the therapist, reviewed by the supervisor.",
   Sessions: "Therapy session log.",
-  "Progress reports": "Report after at least 10 sessions, evaluated by the supervisor.",
+  "Progress reports": "Report after the institute's session threshold (default 10), evaluated by the supervisor.",
   "Feedback & ratings": "Supervisor feedback and clinical ratings.",
   Dashboard: "Role-specific counters and workload.",
   Masters: "Configurable dropdown values mapped to fixed system values.",
@@ -239,7 +244,7 @@ export function buildOpenApiSpec() {
         "",
         "**Authentication:** cookie based. Call `POST /auth/login` (or `/auth/register`) from this page first; the browser stores the HttpOnly cookie and sends it with every *Try it out* request.",
         "",
-        "**Workflow:** allocate case → therapist plan → supervisor review → sessions → progress report (≥ 10 sessions) → supervisor evaluation → feedback + clinical rating → close case.",
+        "**Workflow:** allocate case → therapist plan → supervisor review → sessions → progress report (after N sessions, set per institute) → supervisor evaluation → feedback + clinical rating → close case.",
         "",
         "**Live notifications:** connect a Socket.IO client with credentials and listen for `notification:new`.",
       ].join("\n"),

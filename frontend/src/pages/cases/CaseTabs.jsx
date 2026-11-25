@@ -21,7 +21,7 @@ import FeedbackFormDialog from "@/pages/feedback/FeedbackFormDialog";
 import RatingFormDialog from "@/pages/feedback/RatingFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
 import GoalProgressChart from "@/pages/cases/GoalProgressChart";
-import { REPORT_SESSION_THRESHOLD } from "@/constants/modules";
+import { useInstituteRules } from "@/hooks/useInstituteRules";
 import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils";
 
 function TabToolbar({ children }) {
@@ -73,6 +73,7 @@ export function ProgressTab({ caseRecord }) {
 export function SessionsTab({ caseRecord, isCaseTherapist }) {
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
+  const { reportSessionThreshold } = useInstituteRules();
   return (
     <div>
       {isCaseTherapist && caseRecord.status === "ACTIVE" && (
@@ -90,11 +91,12 @@ export function ReportsTab({ caseRecord, isCaseTherapist }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
+  const { reportSessionThreshold } = useInstituteRules();
   return (
     <div>
       {isCaseTherapist && caseRecord.status === "ACTIVE" && (
         <TabToolbar>
-          <Button disabled={!caseRecord.reportDue} title={caseRecord.reportDue ? undefined : `Available after ${REPORT_SESSION_THRESHOLD} completed sessions`} onClick={() => setFormOpen(true)}>
+          <Button disabled={!caseRecord.reportDue} title={caseRecord.reportDue ? undefined : `Available after ${reportSessionThreshold} completed sessions`} onClick={() => setFormOpen(true)}>
             <Plus className="h-4 w-4" /> New progress report
           </Button>
         </TabToolbar>

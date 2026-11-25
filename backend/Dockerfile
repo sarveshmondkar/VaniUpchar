@@ -11,4 +11,5 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npx prisma genera
 
 ENV NODE_ENV=production
 EXPOSE 9082
-CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+# SEED_DEMO=true loads the demo institute (idempotent) on every start, for a public demo.
+CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_DEMO\" = true ]; then node prisma/seed.js || echo \"demo seed failed\"; fi && node src/server.js"]

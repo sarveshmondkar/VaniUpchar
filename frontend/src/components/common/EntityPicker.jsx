@@ -23,6 +23,7 @@ export default function EntityPicker({
   searchPlaceholder = "Search…",
   allowClear = false,
   disabled = false,
+  id,
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -37,7 +38,7 @@ export default function EntityPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" disabled={disabled} className="w-full justify-between font-normal">
+        <Button id={id} type="button" variant="outline" role="combobox" disabled={disabled} className="w-full justify-between font-normal">
           <span className={cn("truncate", !value && "text-muted-foreground")}>{label || placeholder}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>

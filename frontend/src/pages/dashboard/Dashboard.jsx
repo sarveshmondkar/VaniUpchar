@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CASE_STATUSES, MODULES } from "@/constants/modules";
 import { cn, formatScore, titleCase } from "@/lib/utils";
+import { useInstituteRules } from "@/hooks/useInstituteRules";
 
 const STATUS_BAR = {
   REGISTERED: "bg-slate-400",
@@ -148,6 +149,7 @@ export default function Dashboard() {
 
   const { data, isLoading, isError } = useQuery({ queryKey: ["dashboard"], queryFn: dashboardApi.get });
   const workload = useQuery({ queryKey: ["dashboard", "workload"], queryFn: dashboardApi.workload, enabled: showWorkload });
+  const { reportSessionThreshold } = useInstituteRules();
 
   if (isLoading) return <Loader />;
   if (isError || !data) return <EmptyState title="Couldn't load the dashboard" description="Please refresh the page." />;
@@ -166,7 +168,7 @@ export default function Dashboard() {
             {view(MODULES.CASES) && <KpiCard icon={UserPlus} tone="accent" label="Awaiting allocation" value={data.unallocatedCases} sub="Registered, no therapist yet" onClick={() => goCases("REGISTERED")} />}
             {view(MODULES.THERAPY_PLANS) && <KpiCard icon={ClipboardCheck} label="Plans to review" value={data.pendingPlanReviews} onClick={() => navigate("/plans?status=SUBMITTED")} />}
             {view(MODULES.PROGRESS_REPORTS) && <KpiCard icon={FileClock} label="Reports to evaluate" value={data.pendingReportReviews} onClick={() => navigate("/reports?status=SUBMITTED")} />}
-            {view(MODULES.CASES) && <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={goDue} />}
+            {view(MODULES.CASES) && <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub={`${reportSessionThreshold}+ sessions since last report`} onClick={goDue} />}
             {view(MODULES.PATIENTS) && <KpiCard icon={UserRound} tone="success" label="Patients" value={data.totalPatients} onClick={() => navigate("/patients")} />}
             {view(MODULES.USERS) && <KpiCard icon={Users} label="Therapists" value={data.staff?.therapists} onClick={() => navigate("/users?roleCode=THERAPIST")} />}
             {view(MODULES.USERS) && <KpiCard icon={Users} label="Supervisors" value={data.staff?.supervisors} onClick={() => navigate("/users?roleCode=SUPERVISOR")} />}
@@ -178,7 +180,7 @@ export default function Dashboard() {
           <>
             <KpiCard icon={ClipboardCheck} tone="accent" label="Plans to review" value={data.pendingPlanReviews} onClick={() => navigate("/plans?status=SUBMITTED")} />
             <KpiCard icon={FileClock} tone="accent" label="Reports to evaluate" value={data.pendingReportReviews} onClick={() => navigate("/reports?status=SUBMITTED")} />
-            <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="Therapists with 10+ sessions" onClick={goDue} />
+            <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub={`Cases with ${reportSessionThreshold}+ sessions`} onClick={goDue} />
             <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />
           </>
         )}
@@ -186,7 +188,7 @@ export default function Dashboard() {
         {isTherapist && (
           <>
             <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />
-            <KpiCard icon={Hourglass} tone="warning" label="Progress reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={goDue} />
+            <KpiCard icon={Hourglass} tone="warning" label="Progress reports due" value={data.reportsDue} sub={`${reportSessionThreshold}+ sessions since last report`} onClick={goDue} />
             <KpiCard icon={PencilLine} tone="accent" label="Plans needing attention" value={data.plansNeedingAttention} sub="Drafts & returned plans" onClick={() => navigate("/plans")} />
             <KpiCard icon={Undo2} tone="accent" label="Reports returned" value={data.reportsReturned} onClick={() => navigate("/reports?status=RETURNED")} />
             <KpiCard icon={ClipboardCheck} label="Plans under review" value={data.plansAwaitingReview} onClick={() => navigate("/plans?status=SUBMITTED")} />

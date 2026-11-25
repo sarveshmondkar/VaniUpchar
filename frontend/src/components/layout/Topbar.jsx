@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Menu, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
+import { Menu, LogOut, UserRound, ChevronDown, Sun, Moon, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from '@/context/ThemeContext';
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function Topbar({ onMenuClick, title }) {
   return (
     <header className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenuClick}>
+        <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenuClick} aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </Button>
         <div>
@@ -71,6 +71,11 @@ export default function Topbar({ onMenuClick, title }) {
             <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
               <UserRound className="h-4 w-4" /> My Profile
             </DropdownMenuItem>
+            {user?.role?.code === "ADMIN" && (
+              <DropdownMenuItem onClick={() => navigate("/settings/institute")}>
+                <SlidersHorizontal className="h-4 w-4" /> Institute rules
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4" /> Log out
