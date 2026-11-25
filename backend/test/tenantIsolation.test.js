@@ -107,6 +107,7 @@ describe("tenant isolation", () => {
       ["patch", `/api/appointments/${B.appointment}`, { notes: "Hacked" }],
       ["post", `/api/appointments/${B.appointment}/cancel`, { reason: "Hacked" }],
       ["post", `/api/appointments/${B.appointment}/missed`],
+      ["put", `/api/appointments/working-hours/${b.therapist.id}`, { slots: [] }],
     ];
     for (const [method, url, body] of attempts) {
       const res = await a.admin[method](url).send(body);

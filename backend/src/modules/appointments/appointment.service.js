@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import prisma from "../../config/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
 import { CASE_STATUS } from "../../constants/statuses.js";
+import { THERAPIST_ROLE_CODE } from "../../constants/roles.js";
 
 const INCLUDE = {
   case: { select: { id: true, caseNumber: true, therapistId: true, supervisorId: true, patient: { select: { id: true, name: true } } } },
@@ -11,8 +13,19 @@ const INCLUDE = {
 };
 
 const DAY = 864e5;
-// shortcut: one time zone for every institute's notification text; add an institute time-zone setting when serving other regions.
-const formatWhen = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+const WEEK = 7 * DAY;
+// shortcut: one clinic time zone for every institute (working hours and notification text); add an institute
+// time-zone setting when serving other regions. India has no DST, so "+7 days" is always the same local time.
+export const CLINIC_TIME_ZONE = "Asia/Kolkata";
+const formatWhen = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: CLINIC_TIME_ZONE });
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const localFormat = new Intl.DateTimeFormat("en-US", { timeZone: CLINIC_TIME_ZONE, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+// Weekday (0 = Sunday) and minutes from midnight of an instant, in clinic time.
+export function clinicTime(date) {
+  const parts = Object.fromEntries(localFormat.formatToParts(new Date(date)).map((p) => [p.type, p.value]));
+  return { weekday: WEEKDAYS.indexOf(parts.weekday), minute: Number(parts.hour) * 60 + Number(parts.minute) };
+}
 const endOf = (a) => new Date(new Date(a.scheduledAt).getTime() + a.durationMinutes * 60000);
 
 async function findScopedAppointment(instituteId, user, id) {
@@ -28,20 +41,33 @@ function assertScheduled(appt) {
   if (appt.status !== "SCHEDULED") throw ApiError.conflict("Only a scheduled appointment can be changed");
 }
 
-// A therapist cannot be booked twice for overlapping times.
-async function assertNoOverlap(therapistId, scheduledAt, durationMinutes, excludeId) {
+// Why a visit can't be booked, or null: it must sit inside the therapist's working hours (when they have any)
+// and must not overlap another scheduled visit.
+async function bookingProblem(therapistId, scheduledAt, durationMinutes, { excludeIds = [], hours } = {}) {
+  hours ??= await prisma.workingHours.findMany({ where: { userId: therapistId } });
+  if (hours.length) {
+    const { weekday, minute } = clinicTime(scheduledAt);
+    const fits = hours.some((h) => h.weekday === weekday && h.startMinute <= minute && minute + durationMinutes <= h.endMinute);
+    if (!fits) return "outside the therapist's working hours";
+  }
+
   const start = new Date(scheduledAt);
   const end = new Date(start.getTime() + durationMinutes * 60000);
   const nearby = await prisma.appointment.findMany({
     where: {
       therapistId,
       status: "SCHEDULED",
-      ...(excludeId ? { id: { not: excludeId } } : {}),
+      ...(excludeIds.length ? { id: { notIn: excludeIds } } : {}),
       scheduledAt: { gte: new Date(start.getTime() - DAY), lt: end },
     },
     select: { scheduledAt: true, durationMinutes: true },
   });
-  if (nearby.some((a) => endOf(a) > start)) throw ApiError.conflict("The therapist already has an appointment at that time");
+  return nearby.some((a) => endOf(a) > start) ? "the therapist already has an appointment at that time" : null;
+}
+
+async function assertBookable(therapistId, scheduledAt, durationMinutes, options) {
+  const problem = await bookingProblem(therapistId, scheduledAt, durationMinutes, options);
+  if (problem) throw ApiError.conflict(`Can't book: ${problem}`);
 }
 
 export async function listAppointments(instituteId, user, query) {
@@ -63,17 +89,36 @@ export async function listAppointments(instituteId, user, query) {
 }
 
 // The case's therapist books their own visits; coordinators and admins can book for any case.
-export async function createAppointment(instituteId, actingUser, { caseId, scheduledAt, durationMinutes = 45, notes }) {
+// `repeatWeeks` books the same time every week for that many visits, all or nothing.
+export async function createAppointment(instituteId, actingUser, { caseId, scheduledAt, durationMinutes = 45, notes, repeatWeeks = 1 }) {
   const caseRecord = await findScopedCase(instituteId, actingUser, caseId);
   if (![CASE_STATUS.ALLOCATED, CASE_STATUS.ACTIVE].includes(caseRecord.status) || !caseRecord.therapistId) {
     throw ApiError.conflict("Appointments can only be booked for an allocated, open case");
   }
-  await assertNoOverlap(caseRecord.therapistId, scheduledAt, durationMinutes);
 
-  const created = await prisma.appointment.create({
-    data: { instituteId, caseId, therapistId: caseRecord.therapistId, scheduledAt, durationMinutes, notes, createdById: actingUser.id },
-    include: INCLUDE,
-  });
+  const therapistId = caseRecord.therapistId;
+  const dates = Array.from({ length: repeatWeeks }, (_, i) => new Date(new Date(scheduledAt).getTime() + i * WEEK));
+  const hours = await prisma.workingHours.findMany({ where: { userId: therapistId } });
+  const clashes = [];
+  for (const date of dates) {
+    const problem = await bookingProblem(therapistId, date, durationMinutes, { hours });
+    if (problem) clashes.push({ scheduledAt: date, label: formatWhen(date), problem });
+  }
+  if (clashes.length && dates.length === 1) throw ApiError.conflict(`Can't book: ${clashes[0].problem}`);
+  if (clashes.length) {
+    throw new ApiError(409, `${clashes.length} of ${dates.length} weekly visits can't be booked, so none were booked`, clashes);
+  }
+
+  // shortcut: the clash check and the insert are not one atomic step, so two simultaneous bookings could both pass; add a DB exclusion constraint if that happens in practice.
+  const seriesId = dates.length > 1 ? randomUUID() : null;
+  const [created] = await prisma.$transaction(
+    dates.map((date) =>
+      prisma.appointment.create({
+        data: { instituteId, caseId, therapistId, scheduledAt: date, durationMinutes, notes, seriesId, createdById: actingUser.id },
+        include: INCLUDE,
+      }),
+    ),
+  );
 
   await recordAudit({
     instituteId,
@@ -82,19 +127,19 @@ export async function createAppointment(instituteId, actingUser, { caseId, sched
     module: "appointments",
     entityType: "Appointment",
     entityId: created.id,
-    newValues: { caseId, scheduledAt, durationMinutes },
+    newValues: { caseId, scheduledAt, durationMinutes, repeatWeeks, seriesId },
   });
   if (created.therapistId !== actingUser.id) {
     await notifyUsers({
       instituteId,
       userIds: [created.therapistId],
       type: "APPOINTMENT_SCHEDULED",
-      title: `Appointment booked — ${created.case.caseNumber}`,
-      message: `${created.case.patient.name} on ${formatWhen(scheduledAt)}`,
+      title: `${dates.length > 1 ? `${dates.length} weekly appointments` : "Appointment"} booked — ${created.case.caseNumber}`,
+      message: `${created.case.patient.name} ${dates.length > 1 ? "from" : "on"} ${formatWhen(scheduledAt)}`,
       link: "/appointments",
     });
   }
-  return created;
+  return { ...created, seriesCount: dates.length };
 }
 
 export async function updateAppointment(instituteId, actingUser, id, payload) {
@@ -102,7 +147,7 @@ export async function updateAppointment(instituteId, actingUser, id, payload) {
   assertScheduled(existing);
   const scheduledAt = payload.scheduledAt ?? existing.scheduledAt;
   const durationMinutes = payload.durationMinutes ?? existing.durationMinutes;
-  if (payload.scheduledAt || payload.durationMinutes) await assertNoOverlap(existing.therapistId, scheduledAt, durationMinutes, id);
+  if (payload.scheduledAt || payload.durationMinutes) await assertBookable(existing.therapistId, scheduledAt, durationMinutes, { excludeIds: [id] });
 
   const updated = await prisma.appointment.update({
     where: { id },
@@ -123,12 +168,18 @@ export async function updateAppointment(instituteId, actingUser, id, payload) {
   return updated;
 }
 
-export async function cancelAppointment(instituteId, actingUser, id, { reason }) {
+// `series`: also cancel the later scheduled visits of the same weekly booking.
+export async function cancelAppointment(instituteId, actingUser, id, { reason, series = false }) {
   const existing = await findScopedAppointment(instituteId, actingUser, id);
   assertScheduled(existing);
-  const updated = await prisma.appointment.update({ where: { id }, data: { status: "CANCELLED", cancelReason: reason }, include: INCLUDE });
-  await recordAudit({ instituteId, userId: actingUser.id, action: "CANCEL", module: "appointments", entityType: "Appointment", entityId: id, newValues: { reason } });
-  return updated;
+  const where =
+    series && existing.seriesId
+      ? { seriesId: existing.seriesId, instituteId, status: "SCHEDULED", scheduledAt: { gte: existing.scheduledAt } }
+      : { id };
+  const { count } = await prisma.appointment.updateMany({ where, data: { status: "CANCELLED", cancelReason: reason } });
+  const updated = await prisma.appointment.findUnique({ where: { id }, include: INCLUDE });
+  await recordAudit({ instituteId, userId: actingUser.id, action: "CANCEL", module: "appointments", entityType: "Appointment", entityId: id, newValues: { reason, series, cancelled: count } });
+  return { ...updated, cancelledCount: count };
 }
 
 // A no-show: only once the appointment time has passed.
@@ -164,4 +215,27 @@ export async function sendDueReminders(now = new Date()) {
     sent++;
   }
   return sent;
+}
+
+// ---- Working hours
+
+export async function getWorkingHours(instituteId, userId) {
+  return prisma.workingHours.findMany({ where: { instituteId, userId }, orderBy: [{ weekday: "asc" }, { startMinute: "asc" }] });
+}
+
+// Replaces a therapist's weekly hours. Therapists set their own; coordinators and admins set anyone's.
+// Visits already booked are kept even if they now fall outside the hours.
+export async function setWorkingHours(instituteId, actingUser, userId, { slots }) {
+  if (actingUser.role.code === THERAPIST_ROLE_CODE && actingUser.id !== userId) {
+    throw ApiError.forbidden("Therapists can only set their own working hours");
+  }
+  const target = await prisma.user.findFirst({ where: { id: userId, instituteId, isActive: true, deletedAt: null, role: { code: THERAPIST_ROLE_CODE } } });
+  if (!target) throw ApiError.notFound("Therapist not found");
+
+  await prisma.$transaction([
+    prisma.workingHours.deleteMany({ where: { userId } }),
+    prisma.workingHours.createMany({ data: slots.map((slot) => ({ instituteId, userId, ...slot })) }),
+  ]);
+  await recordAudit({ instituteId, userId: actingUser.id, action: "UPDATE", module: "appointments", entityType: "WorkingHours", entityId: userId, newValues: { slots: slots.length } });
+  return getWorkingHours(instituteId, userId);
 }

@@ -21,3 +21,11 @@ export const cancel = asyncHandler(async (req, res) => {
 export const missed = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: "Appointment marked missed", data: await service.markMissed(req.instituteId, req.user, req.params.id) });
 });
+
+export const getWorkingHours = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: "Working hours fetched", data: await service.getWorkingHours(req.instituteId, req.query.userId || req.user.id) });
+});
+
+export const setWorkingHours = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: "Working hours saved", data: await service.setWorkingHours(req.instituteId, req.user, req.params.userId, req.body) });
+});

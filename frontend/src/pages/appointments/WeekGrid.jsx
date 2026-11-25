@@ -1,0 +1,108 @@
+import { cn } from "@/lib/utils";
+
+const HOUR_PX = 48;
+const SNAP = 15; // minutes
+const minutesOf = (d) => d.getHours() * 60 + d.getMinutes();
+const fmtTime = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const STATUS_CLASS = {
+  SCHEDULED: "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-100",
+  COMPLETED: "border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100",
+  MISSED: "border-rose-500 bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-100",
+  CANCELLED: "border-slate-400 bg-slate-100 text-slate-600 line-through dark:bg-slate-500/20 dark:text-slate-300",
+};
+
+// Side-by-side lanes for visits that overlap in time (e.g. several therapists on one day).
+function withLanes(items) {
+  const laneEnds = [];
+  const placed = items.map((a) => {
+    const start = minutesOf(new Date(a.scheduledAt));
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = start + a.durationMinutes;
+    return { a, start, lane };
+  });
+  return placed.map((p) => ({ ...p, lanes: laneEnds.length }));
+}
+
+// Week calendar: one column per day, one row per hour. Working hours are shaded; clicking free time books it.
+// shortcut: positions use the browser's time zone and working hours are clinic time; they match while staff use the app in India.
+export default function WeekGrid({ days, appointments, hours = [], canBook, onSlotClick, onOpen }) {
+  const byDay = days.map((day) => appointments.filter((a) => new Date(a.scheduledAt).toDateString() === day.toDateString()));
+  const earliest = Math.min(7 * 60, ...appointments.map((a) => minutesOf(new Date(a.scheduledAt))), ...hours.map((h) => h.startMinute));
+  const latest = Math.max(20 * 60, ...appointments.map((a) => minutesOf(new Date(a.scheduledAt)) + a.durationMinutes), ...hours.map((h) => h.endMinute));
+  const startHour = Math.floor(earliest / 60);
+  const endHour = Math.min(24, Math.ceil(latest / 60));
+  const top = (minute) => ((minute - startHour * 60) / 60) * HOUR_PX;
+  const height = (endHour - startHour) * HOUR_PX;
+  const now = new Date();
+
+  function handleColumnClick(e, day) {
+    if (!canBook || e.target !== e.currentTarget) return;
+    const minute = startHour * 60 + Math.floor(((e.nativeEvent.offsetY / HOUR_PX) * 60) / SNAP) * SNAP;
+    const at = new Date(day);
+    at.setHours(0, minute, 0, 0);
+    if (at > now) onSlotClick(at);
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="min-w-[760px]">
+        <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border text-xs">
+          <div />
+          {days.map((d) => (
+            <div key={d.toISOString()} className={cn("px-2 py-2 text-center font-semibold", d.toDateString() === now.toDateString() && "text-primary")}>
+              {d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-[56px_repeat(7,1fr)]">
+          <div className="relative" style={{ height }}>
+            {Array.from({ length: endHour - startHour }, (_, i) => (
+              <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] text-muted-foreground" style={{ top: i * HOUR_PX }}>
+                {i === 0 ? "" : `${(startHour + i) % 12 || 12} ${startHour + i < 12 ? "am" : "pm"}`}
+              </span>
+            ))}
+          </div>
+
+          {days.map((day, di) => (
+            <div
+              key={day.toISOString()}
+              className={cn("relative border-l border-border", canBook && "cursor-copy")}
+              style={{
+                height,
+                backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, hsl(var(--border)) ${HOUR_PX - 1}px, hsl(var(--border)) ${HOUR_PX}px)`,
+              }}
+              onClick={(e) => handleColumnClick(e, day)}
+            >
+              {hours
+                .filter((h) => h.weekday === day.getDay())
+                .map((h) => (
+                  <div key={h.id ?? `${h.weekday}-${h.startMinute}`} className="pointer-events-none absolute inset-x-0 bg-emerald-500/10" style={{ top: top(h.startMinute), height: top(h.endMinute) - top(h.startMinute) }} />
+                ))}
+
+              {withLanes(byDay[di]).map(({ a, start, lane, lanes }) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => onOpen(a)}
+                  aria-label={`${fmtTime(a.scheduledAt)}, ${a.case.patient.name}, ${a.status.toLowerCase()}`}
+                  className={cn("absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md", STATUS_CLASS[a.status])}
+                  style={{
+                    top: top(start) + 1,
+                    height: Math.max(18, (a.durationMinutes / 60) * HOUR_PX - 2),
+                    left: `calc(${(lane / lanes) * 100}% + 2px)`,
+                    width: `calc(${100 / lanes}% - 4px)`,
+                  }}
+                >
+                  <span className="font-semibold">{fmtTime(a.scheduledAt)}</span> {a.case.patient.name}
+                  {a.seriesId ? <span title="Weekly series"> ↻</span> : null}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

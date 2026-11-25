@@ -21,36 +21,44 @@ const nextHour = () => {
   return toLocalInput(d);
 };
 
-// Book a visit, or reschedule / edit one (`appointment`).
-export default function AppointmentFormDialog({ open, onOpenChange, appointment }) {
+// Book a visit (optionally weekly), or reschedule / edit one (`appointment`). `initialAt`: start time picked on the grid.
+export default function AppointmentFormDialog({ open, onOpenChange, appointment, initialAt }) {
   const isEdit = !!appointment;
   const [caseId, setCaseId] = useState("");
   const [caseName, setCaseName] = useState("");
   const [scheduledAt, setScheduledAt] = useState(nextHour());
   const [durationMinutes, setDurationMinutes] = useState(45);
   const [notes, setNotes] = useState("");
+  const [repeatWeeks, setRepeatWeeks] = useState(1);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!open) return;
     setCaseId(appointment?.caseId || "");
     setCaseName(appointment ? `${appointment.case.caseNumber} · ${appointment.case.patient.name}` : "");
-    setScheduledAt(appointment ? toLocalInput(appointment.scheduledAt) : nextHour());
+    setScheduledAt(appointment ? toLocalInput(appointment.scheduledAt) : initialAt ? toLocalInput(initialAt) : nextHour());
+    setRepeatWeeks(1);
     setDurationMinutes(appointment?.durationMinutes ?? 45);
     setNotes(appointment?.notes || "");
-  }, [open, appointment]);
+  }, [open, appointment, initialAt]);
 
   const mutation = useMutation({
     mutationFn: () => {
       const payload = { scheduledAt: new Date(scheduledAt).toISOString(), durationMinutes: Number(durationMinutes), ...(notes.trim() ? { notes: notes.trim() } : {}) };
-      return isEdit ? appointmentsApi.update(appointment.id, payload) : appointmentsApi.create({ caseId, ...payload });
+      return isEdit
+        ? appointmentsApi.update(appointment.id, payload)
+        : appointmentsApi.create({ caseId, ...payload, ...(Number(repeatWeeks) > 1 ? { repeatWeeks: Number(repeatWeeks) } : {}) });
     },
-    onSuccess: () => {
-      toast.success(isEdit ? "Appointment updated" : "Appointment booked");
+    onSuccess: (saved) => {
+      toast.success(isEdit ? "Appointment updated" : saved.seriesCount > 1 ? `${saved.seriesCount} weekly appointments booked` : "Appointment booked");
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       onOpenChange(false);
     },
-    onError: (err) => toast.error(extractErrorMessage(err)),
+    // A refused weekly series lists the clashing dates.
+    onError: (err) => {
+      const clashes = err?.response?.data?.details;
+      toast.error(extractErrorMessage(err), Array.isArray(clashes) ? { description: <ul>{clashes.map((c) => <li key={c.label}>{c.label}: {c.problem}</li>)}</ul>, duration: 10000 } : undefined);
+    },
   });
 
   function handleSubmit(e) {
@@ -88,6 +96,13 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment 
             <Label htmlFor="duration">Duration (minutes)</Label>
             <Input id="duration" type="number" min={10} max={240} required value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
           </div>
+          {!isEdit && (
+            <div className="col-span-2 space-y-1.5">
+              <Label htmlFor="repeatWeeks">Visits (weekly, same time)</Label>
+              <Input id="repeatWeeks" type="number" min={1} max={26} required value={repeatWeeks} onChange={(e) => setRepeatWeeks(e.target.value)} />
+              <p className="text-xs text-muted-foreground">1 = a single visit. More books the same slot every week; if any week clashes, nothing is booked.</p>
+            </div>
+          )}
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="apptNotes">Notes</Label>
             <Textarea id="apptNotes" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Room, teletherapy link, what to bring" />

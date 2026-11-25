@@ -55,6 +55,7 @@ model Institute {
   masters         Master[]
   reportTemplates ReportTemplate[]
   appointments    Appointment[]
+  workingHours    WorkingHours[]
 
   @@index([isActive])
   @@map("institutes")
@@ -146,6 +147,7 @@ model User {
   sessionsCreated     TherapySession[]     @relation("SessionCreatedBy")
   appointments        Appointment[]        @relation("AppointmentTherapist")
   appointmentsCreated Appointment[]        @relation("AppointmentCreatedBy")
+  workingHours        WorkingHours[]
   reportsCreated      ProgressReport[]     @relation("ReportCreatedBy")
   reportsReviewed     ProgressReport[]     @relation("ReportReviewedBy")
   feedbackGiven       SupervisorFeedback[] @relation("FeedbackSupervisor")
@@ -412,6 +414,7 @@ model Appointment {
   cancelReason    String?
   sessionId       String?  @unique // set when the attended visit is logged as a session
   reminderSentAt  DateTime?
+  seriesId        String? // shared by the visits of one weekly booking
 
   createdById String
   createdAt   DateTime @default(now())
@@ -426,7 +429,24 @@ model Appointment {
   @@index([instituteId, scheduledAt])
   @@index([therapistId, scheduledAt])
   @@index([caseId])
+  @@index([seriesId])
   @@map("appointments")
+}
+
+// A therapist's weekly working hours, in the clinic's local time. No rows = no restriction on bookings.
+model WorkingHours {
+  id          String @id @default(uuid())
+  instituteId String
+  userId      String
+  weekday     Int // 0 = Sunday … 6 = Saturday
+  startMinute Int // minutes from midnight, e.g. 540 = 09:00
+  endMinute   Int
+
+  institute Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("working_hours")
 }
 
 // Per-goal data captured in a session: trials attempted and how many were correct.
