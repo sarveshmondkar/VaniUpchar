@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Flag, Hourglass, Pencil, UserCog } from "lucide-react";
+import { ArrowLeft, ClipboardList, FileText, Flag, Hourglass, Mic2, Pencil, UserCog } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
@@ -16,6 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CaseFormDialog from "@/pages/cases/CaseFormDialog";
 import AllocateCaseDialog from "@/pages/cases/AllocateCaseDialog";
 import CloseCaseDialog from "@/pages/cases/CloseCaseDialog";
+import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
+import ReportFormDialog from "@/pages/reports/ReportFormDialog";
+import PlanEditor from "@/pages/plans/PlanEditor";
 import { AllocationsTab, FeedbackTab, PlansTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
 import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS, REPORT_SESSION_THRESHOLD } from "@/constants/modules";
 import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
@@ -27,6 +30,9 @@ export default function CaseDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [allocateOpen, setAllocateOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [sessionOpen, setSessionOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
 
   const { data: c, isLoading, isError } = useQuery({ queryKey: ["case", id], queryFn: () => casesApi.get(id) });
 
@@ -52,6 +58,20 @@ export default function CaseDetail() {
             {c.reportDue ? (
               <Badge variant="accent" className="gap-1"><Hourglass className="h-3 w-3" /> Report due</Badge>
             ) : null}
+            {/* One-click shortcuts for the allocated therapist; the tabs below offer the same actions. */}
+            {isCaseTherapist && !closed && (
+              <>
+                {["ALLOCATED", "ACTIVE"].includes(c.status) && can(MODULES.THERAPY_PLANS, "create") && (
+                  <Button variant="outline" onClick={() => setPlanOpen(true)}><ClipboardList className="h-4 w-4" /> New plan</Button>
+                )}
+                {c.status === "ACTIVE" && can(MODULES.SESSIONS, "create") && (
+                  <Button variant={c.reportDue ? "outline" : "default"} onClick={() => setSessionOpen(true)}><Mic2 className="h-4 w-4" /> Log session</Button>
+                )}
+                {c.status === "ACTIVE" && c.reportDue && can(MODULES.PROGRESS_REPORTS, "create") && (
+                  <Button onClick={() => setReportOpen(true)}><FileText className="h-4 w-4" /> Write report</Button>
+                )}
+              </>
+            )}
             {(isAdmin || isCoordinator) && !closed && (
               <Button variant="outline" onClick={() => setAllocateOpen(true)}>
                 <UserCog className="h-4 w-4" /> {c.therapistId ? "Re-allocate" : "Allocate"}
@@ -118,7 +138,7 @@ export default function CaseDetail() {
                     <div className={`h-full rounded-full transition-all ${c.reportDue ? "bg-accent" : "bg-primary"}`} style={{ width: `${(sinceReport / REPORT_SESSION_THRESHOLD) * 100}%` }} />
                   </div>
                   <p className="mt-1.5 text-xs text-muted-foreground">
-                    {c.reportDue ? "A progress report is due." : `${Math.max(REPORT_SESSION_THRESHOLD - c.sessionsSinceLastReport, 0)} more session(s) until a report is due.`}
+                    {c.reportUnderReview ? "Report submitted — waiting for the supervisor." : c.reportDue ? "A progress report is due." : `${Math.max(REPORT_SESSION_THRESHOLD - c.sessionsSinceLastReport, 0)} more session(s) until a report is due.`}
                   </p>
                 </div>
                 <Detail label="Last report approved">{c.lastReportAt ? formatDate(c.lastReportAt) : null}</Detail>
@@ -138,6 +158,9 @@ export default function CaseDetail() {
       <CaseFormDialog open={editOpen} onOpenChange={setEditOpen} caseRecord={c} />
       <AllocateCaseDialog open={allocateOpen} onOpenChange={setAllocateOpen} caseRecord={c} />
       <CloseCaseDialog open={closeOpen} onOpenChange={setCloseOpen} caseRecord={c} />
+      <PlanEditor open={planOpen} onOpenChange={setPlanOpen} initialCaseId={c.id} />
+      <SessionFormDialog open={sessionOpen} onOpenChange={setSessionOpen} caseId={c.id} caseLabel={`${c.caseNumber} · ${c.patient?.name}`} />
+      <ReportFormDialog open={reportOpen} onOpenChange={setReportOpen} caseId={c.id} caseLabel={`${c.caseNumber} · ${c.patient?.name}`} onSaved={(r) => navigate(`/reports/${r.id}`)} />
     </div>
   );
 }

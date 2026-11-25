@@ -9,7 +9,7 @@ import Loader from "@/components/common/Loader";
 import EmptyState from "@/components/common/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CASE_STATUSES } from "@/constants/modules";
+import { CASE_STATUSES, MODULES } from "@/constants/modules";
 import { cn, formatScore, titleCase } from "@/lib/utils";
 
 const STATUS_BAR = {
@@ -91,8 +91,12 @@ function WorkloadTable({ title, rows }) {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, isAdmin, isCoordinator, isSupervisor, isTherapist } = usePermission();
+  const { user, can, isAdmin, isCoordinator, isSupervisor, isTherapist } = usePermission();
+  // Custom roles (anything but the four standard ones) get the institute overview, limited to modules they can open.
+  const isCustomRole = !(isAdmin || isCoordinator || isSupervisor || isTherapist);
+  const showOverview = isAdmin || isCoordinator || isCustomRole;
   const showWorkload = isAdmin || isCoordinator;
+  const view = (module) => can(module, "view");
 
   const { data, isLoading, isError } = useQuery({ queryKey: ["dashboard"], queryFn: dashboardApi.get });
   const workload = useQuery({ queryKey: ["dashboard", "workload"], queryFn: dashboardApi.workload, enabled: showWorkload });
@@ -101,6 +105,7 @@ export default function Dashboard() {
   if (isError || !data) return <EmptyState title="Couldn't load the dashboard" description="Please refresh the page." />;
 
   const goCases = (status) => navigate(status ? `/cases?status=${status}` : "/cases");
+  const goDue = () => navigate("/cases?reportDue=true");
   const firstName = (user?.name || "").split(" ")[0];
 
   return (
@@ -108,16 +113,16 @@ export default function Dashboard() {
       <PageHeader title={`${greeting()}, ${firstName}`} description="Here's what needs your attention today." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {(isAdmin || isCoordinator) && (
+        {showOverview && (
           <>
-            <KpiCard icon={UserPlus} tone="accent" label="Awaiting allocation" value={data.unallocatedCases} sub="Registered, no therapist yet" onClick={() => goCases("REGISTERED")} />
-            <KpiCard icon={ClipboardCheck} label="Plans to review" value={data.pendingPlanReviews} onClick={() => navigate("/plans?status=SUBMITTED")} />
-            <KpiCard icon={FileClock} label="Reports to evaluate" value={data.pendingReportReviews} onClick={() => navigate("/reports?status=SUBMITTED")} />
-            <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={() => goCases("ACTIVE")} />
-            <KpiCard icon={UserRound} tone="success" label="Patients" value={data.totalPatients} onClick={() => navigate("/patients")} />
-            <KpiCard icon={Users} label="Therapists" value={data.staff?.therapists} onClick={() => navigate("/users")} />
-            <KpiCard icon={Users} label="Supervisors" value={data.staff?.supervisors} onClick={() => navigate("/users")} />
-            <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />
+            {view(MODULES.CASES) && <KpiCard icon={UserPlus} tone="accent" label="Awaiting allocation" value={data.unallocatedCases} sub="Registered, no therapist yet" onClick={() => goCases("REGISTERED")} />}
+            {view(MODULES.THERAPY_PLANS) && <KpiCard icon={ClipboardCheck} label="Plans to review" value={data.pendingPlanReviews} onClick={() => navigate("/plans?status=SUBMITTED")} />}
+            {view(MODULES.PROGRESS_REPORTS) && <KpiCard icon={FileClock} label="Reports to evaluate" value={data.pendingReportReviews} onClick={() => navigate("/reports?status=SUBMITTED")} />}
+            {view(MODULES.CASES) && <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={goDue} />}
+            {view(MODULES.PATIENTS) && <KpiCard icon={UserRound} tone="success" label="Patients" value={data.totalPatients} onClick={() => navigate("/patients")} />}
+            {view(MODULES.USERS) && <KpiCard icon={Users} label="Therapists" value={data.staff?.therapists} onClick={() => navigate("/users?roleCode=THERAPIST")} />}
+            {view(MODULES.USERS) && <KpiCard icon={Users} label="Supervisors" value={data.staff?.supervisors} onClick={() => navigate("/users?roleCode=SUPERVISOR")} />}
+            {view(MODULES.CASES) && <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />}
           </>
         )}
 
@@ -125,7 +130,7 @@ export default function Dashboard() {
           <>
             <KpiCard icon={ClipboardCheck} tone="accent" label="Plans to review" value={data.pendingPlanReviews} onClick={() => navigate("/plans?status=SUBMITTED")} />
             <KpiCard icon={FileClock} tone="accent" label="Reports to evaluate" value={data.pendingReportReviews} onClick={() => navigate("/reports?status=SUBMITTED")} />
-            <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="Therapists with 10+ sessions" onClick={() => goCases("ACTIVE")} />
+            <KpiCard icon={Hourglass} tone="warning" label="Reports due" value={data.reportsDue} sub="Therapists with 10+ sessions" onClick={goDue} />
             <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />
           </>
         )}
@@ -133,7 +138,7 @@ export default function Dashboard() {
         {isTherapist && (
           <>
             <KpiCard icon={FolderHeart} tone="success" label="Active cases" value={data.casesByStatus?.ACTIVE} onClick={() => goCases("ACTIVE")} />
-            <KpiCard icon={Hourglass} tone="warning" label="Progress reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={() => goCases("ACTIVE")} />
+            <KpiCard icon={Hourglass} tone="warning" label="Progress reports due" value={data.reportsDue} sub="10+ sessions since last report" onClick={goDue} />
             <KpiCard icon={PencilLine} tone="accent" label="Plans needing attention" value={data.plansNeedingAttention} sub="Drafts & returned plans" onClick={() => navigate("/plans")} />
             <KpiCard icon={Undo2} tone="accent" label="Reports returned" value={data.reportsReturned} onClick={() => navigate("/reports?status=RETURNED")} />
             <KpiCard icon={ClipboardCheck} label="Plans under review" value={data.plansAwaitingReview} onClick={() => navigate("/plans?status=SUBMITTED")} />

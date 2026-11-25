@@ -12,7 +12,7 @@ import PermissionGuard from "@/components/layout/PermissionGuard";
 
 import Login from "@/pages/auth/Login";
 import Register from "@/pages/auth/Register";
-import Dashboard from "@/pages/dashboard/Dashboard";
+import HomeRoute from "@/components/layout/HomeRoute";
 import ChatPage from "@/pages/chat/ChatPage";
 import PatientsList from "@/pages/patients/PatientsList";
 import PatientDetail from "@/pages/patients/PatientDetail";
@@ -55,7 +55,7 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
-                <Route path="/" element={guard(MODULES.DASHBOARD, <Dashboard />)} />
+                <Route path="/" element={<HomeRoute />} />
 
                 <Route path="/patients" element={guard(MODULES.PATIENTS, <PatientsList />)} />
                 <Route path="/patients/:id" element={guard(MODULES.PATIENTS, <PatientDetail />)} />

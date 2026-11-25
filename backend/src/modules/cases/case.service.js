@@ -5,18 +5,30 @@ import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyCaseAllocated, notifyCaseClosed } from "../../utils/notify.js";
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
-import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD } from "../../constants/statuses.js";
+import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_SESSION_THRESHOLD, REPORT_STATUS } from "../../constants/statuses.js";
 
 // True when an active case has enough sessions for the next progress report.
-const withReportDue = (c) => ({
-  ...c,
-  reportDue: c.status === CASE_STATUS.ACTIVE && c.sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD,
-});
+export const REPORT_DUE_WHERE = {
+  status: CASE_STATUS.ACTIVE,
+  sessionsSinceLastReport: { gte: REPORT_SESSION_THRESHOLD },
+  reports: { none: { status: REPORT_STATUS.SUBMITTED } },
+};
+export const SUBMITTED_REPORT_INCLUDE = { where: { status: REPORT_STATUS.SUBMITTED }, select: { id: true }, take: 1 };
+
+const withReportDue = ({ reports, ...c }) => {
+  const underReview = (reports?.length || 0) > 0;
+  return {
+    ...c,
+    reportUnderReview: underReview,
+    reportDue: c.status === CASE_STATUS.ACTIVE && c.sessionsSinceLastReport >= REPORT_SESSION_THRESHOLD && !underReview,
+  };
+};
 
 const CASE_LIST_INCLUDE = {
   patient: { select: { id: true, name: true, patientCode: true, gender: true, dateOfBirth: true } },
   therapist: { select: { id: true, name: true } },
   supervisor: { select: { id: true, name: true } },
+  reports: SUBMITTED_REPORT_INCLUDE,
 };
 
 export async function listCases(instituteId, user, query) {
@@ -38,6 +50,7 @@ export async function listCases(instituteId, user, query) {
     ...(query.supervisorId ? { supervisorId: query.supervisorId } : {}),
     ...(query.caseType ? { caseType: query.caseType } : {}),
     ...(query.priority ? { priority: query.priority } : {}),
+    ...(query.reportDue === "true" ? REPORT_DUE_WHERE : {}),
     ...(query.search
       ? {
           OR: [
@@ -54,7 +67,7 @@ export async function listCases(instituteId, user, query) {
     prisma.case.count({ where }),
   ]);
 
-  return { items: items.map(withReportDue), page, pageSize, totalItems };
+  return { items: items.map(withReportDue), page, pageSize, totalItems,  };
 }
 
 export async function getCase(instituteId, user, id) {
@@ -64,6 +77,7 @@ export async function getCase(instituteId, user, id) {
       patient: true,
       therapist: { select: { id: true, name: true, email: true, qualification: true } },
       supervisor: { select: { id: true, name: true, email: true, qualification: true } },
+      reports: SUBMITTED_REPORT_INCLUDE,
       _count: { select: { plans: true, sessions: true, reports: true } },
     },
   });

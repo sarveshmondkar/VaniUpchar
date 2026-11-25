@@ -25,7 +25,7 @@ export default function CasesList() {
   const navigate = useNavigate();
   const { can, isAdmin, isCoordinator } = usePermission();
   const queryClient = useQueryClient();
-  const { setPage, search, setSearch, filters, setFilter, queryParams } = useListState({ status: "all", priority: "all", caseType: "all" });
+  const { setPage, search, setSearch, filters, setFilter, queryParams } = useListState({ status: "all", priority: "all", caseType: "all", reportDue: "all" });
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -131,6 +131,14 @@ export default function CasesList() {
         </Select>
         <MasterSelect code="PRIORITY" value={filters.priority} onChange={(v) => setFilter("priority", v)} placeholder="All priorities" allLabel="All priorities" className="w-40" />
         <MasterSelect code="DISORDER_TYPE" value={filters.caseType} onChange={(v) => setFilter("caseType", v)} placeholder="All types" allLabel="All types" className="w-44" />
+        <Button
+          type="button"
+          variant={filters.reportDue === "true" ? "default" : "outline"}
+          onClick={() => setFilter("reportDue", filters.reportDue === "true" ? "all" : "true")}
+          title="Active cases that have reached 10 sessions since the last report"
+        >
+          <Hourglass className="h-4 w-4" /> Report due
+        </Button>
       </div>
 
       <DataTable
