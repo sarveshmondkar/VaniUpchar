@@ -70,7 +70,7 @@ export async function createUser(instituteId, actingUser, payload) {
 
   const { password, ...rest } = payload;
   const created = await prisma.user.create({
-    data: { instituteId, ...rest, password: await bcrypt.hash(password, 10) },
+    data: { instituteId, ...rest, password: await bcrypt.hash(password, 10), mustChangePassword: true },
     select: USER_SELECT,
   });
 
@@ -138,6 +138,6 @@ export async function resetPassword(instituteId, actingUser, id, { password }) {
   if (id === actingUser.id) throw ApiError.badRequest("Change your own password from My Profile");
   await findManagedUser(instituteId, actingUser, id);
 
-  await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(password, 10), refreshTokenHash: null } });
+  await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(password, 10), refreshTokenHash: null, mustChangePassword: true } });
   await recordAudit({ instituteId, userId: actingUser.id, action: "UPDATE", module: "users", entityType: "User", entityId: id, newValues: { passwordReset: true } });
 }

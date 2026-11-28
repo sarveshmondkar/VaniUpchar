@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../src/app.js";
+import prisma from "../src/config/prisma.js";
 
 const PASSWORD = "Test-password-123";
 let counter = 0;
@@ -17,6 +18,9 @@ async function expectOk(res, label) {
   if (res.status >= 300) throw new Error(`${label} failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.data;
 }
+
+// Staff created by an admin must change their temporary password first; fixtures skip that step.
+export const skipPasswordChange = (userId) => prisma.user.update({ where: { id: userId }, data: { mustChangePassword: false } });
 
 // Registers an institute and creates one user per role. All names and contacts are fake.
 export async function createInstitute(name) {
@@ -43,6 +47,7 @@ export async function createInstitute(name) {
       await admin.post("/api/users").send({ name: `Test ${code}`, email, password: PASSWORD, roleId: roleId(code) }),
       `create ${code}`,
     );
+    await skipPasswordChange(user.id);
     users[code] = { id: user.id, agent: await loginAs(email) };
   }
 

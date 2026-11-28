@@ -8,7 +8,7 @@ export const listCases = asyncHandler(async (req, res) => {
 });
 
 export const getCase = asyncHandler(async (req, res) => {
-  const caseRecord = await caseService.getCase(req.instituteId, req.user, req.params.id);
+  const caseRecord = await caseService.getCase(req.instituteId, req.user, req.params.id, req);
   sendSuccess(res, { message: "Case fetched", data: caseRecord });
 });
 

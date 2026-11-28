@@ -36,7 +36,8 @@ export async function listPatients(instituteId, user, query) {
   return { items, page, pageSize, totalItems };
 }
 
-export async function getPatient(instituteId, user, id) {
+// `req` (optional) adds the IP address to the access log entry.
+export async function getPatient(instituteId, user, id, req) {
   const patient = await prisma.patient.findFirst({
     where: { id, instituteId, deletedAt: null, ...patientScope(user) },
     include: {
@@ -48,10 +49,32 @@ export async function getPatient(instituteId, user, id) {
     },
   });
   if (!patient) throw ApiError.notFound("Patient not found");
+  // Who opened which patient record (access log).
+  await recordAudit({ instituteId, userId: user.id, action: "VIEW", module: "patients", entityType: "Patient", entityId: id, req });
   return patient;
 }
 
-export async function createPatient(instituteId, actingUser, payload) {
+// Existing patients with the same name and a matching date of birth or phone number (or the same name, when
+// neither was given). Registration stops with a warning until the user confirms it is a different person.
+async function possibleDuplicates(instituteId, { name, dateOfBirth, phone, guardianPhone }) {
+  const phones = [phone, guardianPhone].filter(Boolean);
+  const matchers = [
+    ...(dateOfBirth ? [{ dateOfBirth }] : []),
+    ...(phones.length ? [{ phone: { in: phones } }, { guardianPhone: { in: phones } }] : []),
+  ];
+  return prisma.patient.findMany({
+    where: { instituteId, deletedAt: null, name: { equals: name.trim(), mode: "insensitive" }, ...(matchers.length ? { OR: matchers } : {}) },
+    select: { id: true, patientCode: true, name: true, dateOfBirth: true, phone: true, guardianName: true },
+    take: 5,
+  });
+}
+
+export async function createPatient(instituteId, actingUser, { confirmDuplicate, ...payload }) {
+  if (!confirmDuplicate) {
+    const matches = await possibleDuplicates(instituteId, payload);
+    if (matches.length) throw new ApiError(409, "This patient may already be registered", { duplicates: matches });
+  }
+
   const created = await prisma.$transaction(async (tx) => {
     // Atomic per-institute counter — safe under concurrent registrations.
     const { patientSeq } = await tx.institute.update({

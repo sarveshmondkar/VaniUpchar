@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import Loader from "@/components/common/Loader";
 import Landing from "@/pages/landing/Landing";
+import ForcePasswordChange from "@/pages/auth/ForcePasswordChange";
 
 export default function ProtectedRoute() {
   const { user, isLoading } = useAuth();
@@ -20,6 +21,9 @@ export default function ProtectedRoute() {
     if (location.pathname === "/") return <Landing />;
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
+
+  // The API refuses everything else until a temporary password is replaced.
+  if (user.mustChangePassword) return <ForcePasswordChange />;
 
   return <Outlet />;
 }

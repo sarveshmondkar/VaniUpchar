@@ -8,7 +8,7 @@ export const listPatients = asyncHandler(async (req, res) => {
 });
 
 export const getPatient = asyncHandler(async (req, res) => {
-  const patient = await patientService.getPatient(req.instituteId, req.user, req.params.id);
+  const patient = await patientService.getPatient(req.instituteId, req.user, req.params.id, req);
   sendSuccess(res, { message: "Patient fetched", data: patient });
 });
 

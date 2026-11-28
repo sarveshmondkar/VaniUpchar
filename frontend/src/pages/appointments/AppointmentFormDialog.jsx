@@ -22,7 +22,8 @@ const nextHour = () => {
 };
 
 // Book a visit (optionally weekly), or reschedule / edit one (`appointment`). `initialAt`: start time picked on the grid.
-export default function AppointmentFormDialog({ open, onOpenChange, appointment, initialAt }) {
+// `caseId` + `caseLabel`: book for this case (from the case page).
+export default function AppointmentFormDialog({ open, onOpenChange, appointment, initialAt, caseId: presetCaseId, caseLabel: presetCaseLabel }) {
   const isEdit = !!appointment;
   const [caseId, setCaseId] = useState("");
   const [caseName, setCaseName] = useState("");
@@ -34,13 +35,13 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
 
   useEffect(() => {
     if (!open) return;
-    setCaseId(appointment?.caseId || "");
-    setCaseName(appointment ? `${appointment.case.caseNumber} · ${appointment.case.patient.name}` : "");
+    setCaseId(appointment?.caseId || presetCaseId || "");
+    setCaseName(appointment ? `${appointment.case.caseNumber} · ${appointment.case.patient.name}` : presetCaseLabel || "");
     setScheduledAt(appointment ? toLocalInput(appointment.scheduledAt) : initialAt ? toLocalInput(initialAt) : nextHour());
     setRepeatWeeks(1);
     setDurationMinutes(appointment?.durationMinutes ?? 45);
     setNotes(appointment?.notes || "");
-  }, [open, appointment, initialAt]);
+  }, [open, appointment, initialAt, presetCaseId, presetCaseLabel]);
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -81,7 +82,7 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
               value={caseId}
               label={caseName}
               status="ALLOCATED,ACTIVE"
-              disabled={isEdit}
+              disabled={isEdit || !!presetCaseId}
               onSelect={(c) => {
                 setCaseId(c?.id || "");
                 setCaseName(c ? `${c.caseNumber} · ${c.patient?.name || ""}` : "");

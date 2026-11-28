@@ -3,7 +3,7 @@ import request from "supertest";
 import app from "../src/app.js";
 import prisma from "../src/config/prisma.js";
 import { clinicTime } from "../src/modules/appointments/appointment.service.js";
-import { createInstitute, expectOk, loginAs } from "./helpers.js";
+import { createInstitute, expectOk, loginAs, skipPasswordChange } from "./helpers.js";
 
 const PASSWORD = "Test-password-123";
 const DAY = 864e5;
@@ -23,7 +23,8 @@ describe("staff changes respect role rank", () => {
       "grant users",
     );
     const email = `manager.${Date.now()}@example.test`;
-    await expectOk(await t.admin.post("/api/users").send({ name: "Office Manager", email, password: PASSWORD, roleId: role.id }), "manager");
+    const created = await expectOk(await t.admin.post("/api/users").send({ name: "Office Manager", email, password: PASSWORD, roleId: role.id }), "manager");
+    await skipPasswordChange(created.id);
     manager = await loginAs(email);
   });
 

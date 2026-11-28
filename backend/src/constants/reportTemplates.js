@@ -27,8 +27,8 @@ export const SYSTEM_REPORT_TEMPLATES = [
     reportType: 'DISCHARGE',
     description: 'Summarize outcomes and recommendations at discharge.',
     sections: [
-      { key: 'summary', title: 'Presenting needs and outcomes', defaultContent: '' },
-      { key: 'goals_progress', title: 'Goals achieved', defaultContent: '' },
+      { key: 'summary', title: 'Presenting needs and outcomes', defaultContent: '{{chief_complaint}}' },
+      { key: 'goals_progress', title: 'Goals achieved', defaultContent: '{{goals_list}}' },
       { key: 'recommendations', title: 'Home program and follow-up', defaultContent: '' },
     ],
   },

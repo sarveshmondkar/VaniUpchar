@@ -10,7 +10,7 @@ export const listPatientsQuerySchema = z.object({
   gender: z.enum(GENDERS).optional(),
 });
 
-export const createPatientSchema = z.object({
+const patientFields = z.object({
   name: z.string().min(2).max(150),
   dateOfBirth: z.coerce.date().refine((d) => d <= new Date(), { message: "Date of birth cannot be in the future" }).optional(),
   gender: z.enum(GENDERS).optional(),
@@ -24,4 +24,6 @@ export const createPatientSchema = z.object({
   notes: z.string().max(5000).optional(),
 });
 
-export const updatePatientSchema = createPatientSchema.partial();
+// confirmDuplicate: register anyway after the "possible duplicate" warning.
+export const createPatientSchema = patientFields.extend({ confirmDuplicate: z.boolean().optional() });
+export const updatePatientSchema = patientFields.partial();

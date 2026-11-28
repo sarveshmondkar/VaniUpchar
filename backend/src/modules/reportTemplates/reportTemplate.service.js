@@ -91,7 +91,8 @@ function ageFrom(dob) {
 // Placeholders such as {{patient_name}} are filled from the case.
 export const renderForCase = async (instituteId, user, id, caseId) => {
   const template = await getTemplateById(instituteId, id);
-  if (template.reportType !== 'PROGRESS') throw ApiError.badRequest('Only progress-report templates can be applied here');
+  // Progress templates fill a progress report; discharge templates fill the summary written when a case is closed.
+  if (!['PROGRESS', 'DISCHARGE'].includes(template.reportType)) throw ApiError.badRequest('Only progress and discharge templates can be applied to a case');
   const scoped = await findScopedCase(instituteId, user, caseId);
 
   const c = await prisma.case.findFirst({
@@ -133,6 +134,8 @@ export const renderForCase = async (instituteId, user, id, caseId) => {
   let summary = '';
   let goalsProgress = '';
   const extra = [];
+  // Every section with its title, e.g. the discharge summary written when a case is closed.
+  const text = (template.sections || []).map((s) => `${s.title}:\n${renderText(s.defaultContent, vars)}`.trimEnd()).join('\n\n');
   for (const s of template.sections || []) {
     const text = renderText(s.defaultContent, vars);
     if (s.key === 'summary') summary = text;
@@ -140,5 +143,5 @@ export const renderForCase = async (instituteId, user, id, caseId) => {
     else extra.push(`${s.title}:\n${text}`.trimEnd());
   }
   if (extra.length) summary = [summary, ...extra].filter(Boolean).join('\n\n');
-  return { summary, goalsProgress };
+  return { summary, goalsProgress, text };
 };

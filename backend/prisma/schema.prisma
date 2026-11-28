@@ -130,6 +130,8 @@ model User {
   isActive        Boolean   @default(true)
   lastLogin       DateTime?
   refreshTokenHash String?
+  // Set when an admin creates the account or resets the password; cleared when the person picks their own.
+  mustChangePassword Boolean @default(false)
   lastSeenAt      DateTime? // last time the user's final chat/socket connection closed
 
   createdAt DateTime  @default(now())
@@ -238,6 +240,7 @@ model Case {
 
   closedAt      DateTime?
   closureReason String?   @db.Text
+  dischargeSummary String? @db.Text
 
   createdById String?
   updatedById String?

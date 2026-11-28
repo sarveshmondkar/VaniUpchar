@@ -43,6 +43,7 @@ export const closeCaseSchema = z
   .object({
     status: z.enum([CASE_STATUS.IMPROVED, CASE_STATUS.DISCONTINUED]),
     reason: z.string().min(3).max(2000).optional(),
+    dischargeSummary: z.string().trim().max(20000).optional(),
   })
   .refine((d) => d.status !== CASE_STATUS.DISCONTINUED || !!d.reason, {
     message: "A reason is required when discontinuing a case",

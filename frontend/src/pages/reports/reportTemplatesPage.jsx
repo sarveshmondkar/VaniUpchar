@@ -74,7 +74,7 @@ export default function ReportTemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Report templates" description="Start a report from a standard structure, or create templates that fit your clinic's workflow." action={can(MODULES.REPORT_TEMPLATES, 'create') && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> New template</Button>} />
+      <PageHeader title="Report templates" description="Start a report from a standard structure, or create templates that fit your clinic's workflow." actions={can(MODULES.REPORT_TEMPLATES, 'create') && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> New template</Button>} />
       {!templates.length ? <EmptyState icon={FileText} title="No report templates" description="Standard templates are created automatically for each institute." action={can(MODULES.REPORT_TEMPLATES, 'create') && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Create template</Button>} /> : (
         Object.keys(reportTypes).map((typeCode) => {
           const group = templates.filter((template) => template.reportType === typeCode);
@@ -85,6 +85,7 @@ export default function ReportTemplatesPage() {
               <CardContent className="flex flex-1 flex-col"><p className="min-h-10 text-sm text-muted-foreground">{template.description || 'No description'}</p><div className="mt-3 flex-1 space-y-1"><p className="text-xs font-semibold">Sections ({template.sections?.length || 0})</p><ul className="list-inside list-disc text-xs text-muted-foreground">{(template.sections || []).map((section) => <li key={section.key}>{section.title}</li>)}</ul></div>
                 <div className="mt-4 flex items-center gap-1 border-t pt-3">
                   {template.reportType === 'PROGRESS' && isTherapist && can(MODULES.PROGRESS_REPORTS, 'create') && <Button size="sm" onClick={() => setUseTemplate(template)}><Play className="h-4 w-4" /> Use</Button>}
+                  {template.reportType === 'DISCHARGE' && <span className="text-xs text-muted-foreground">Pre-fills the summary when a case is closed</span>}
                   {can(MODULES.REPORT_TEMPLATES, 'edit') && <Button size="sm" variant="ghost" onClick={() => openEdit(template)}><Pencil className="h-4 w-4" /> Edit</Button>}
                   <div className="flex-1" />
                   {template.isSystem && can(MODULES.REPORT_TEMPLATES, 'edit') && <Button size="icon" variant="ghost" title="Restore standard wording" aria-label="Restore standard wording" onClick={() => resetMutation.mutate(template.id)} disabled={resetMutation.isPending}><RotateCcw className="h-4 w-4" /></Button>}

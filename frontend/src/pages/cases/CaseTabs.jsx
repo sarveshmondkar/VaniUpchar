@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, FileText, MessageSquareHeart, Mic2, Plus, Star, UserCog } from "lucide-react";
+import { CalendarDays, ClipboardList, FileText, MessageSquareHeart, Mic2, Plus, Star, UserCog } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { feedbackApi } from "@/api/feedback.api";
 import { ratingsApi } from "@/api/ratings.api";
+import { appointmentsApi } from "@/api/appointments.api";
+import StatusBadge from "@/components/common/StatusBadge";
+import AppointmentFormDialog from "@/pages/appointments/AppointmentFormDialog";
+import { usePermission } from "@/hooks/usePermission";
+import { APPOINTMENT_STATUS_COLORS, MODULES } from "@/constants/modules";
 import Loader from "@/components/common/Loader";
 import EmptyState from "@/components/common/EmptyState";
 import { RichText } from "@/components/common/Detail";
@@ -26,6 +31,68 @@ import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils"
 
 function TabToolbar({ children }) {
   return <div className="mb-3 flex flex-wrap justify-end gap-2">{children}</div>;
+}
+
+const VISIT_WINDOW_DAYS = 60; // the API returns at most 62 days per request
+
+// Booked visits for this case over the next 60 days, with booking for open cases.
+export function AppointmentsTab({ caseRecord }) {
+  const { can } = usePermission();
+  const [bookOpen, setBookOpen] = useState(false);
+  const [from] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)));
+  const to = new Date(from.getTime() + VISIT_WINDOW_DAYS * 864e5);
+  const { data, isLoading } = useQuery({
+    queryKey: ["appointments", { caseId: caseRecord.id, from: from.toISOString() }],
+    queryFn: () => appointmentsApi.list({ caseId: caseRecord.id, from: from.toISOString(), to: to.toISOString() }),
+  });
+  const open = ["ALLOCATED", "ACTIVE"].includes(caseRecord.status);
+  return (
+    <div>
+      <TabToolbar>
+        <Button variant="outline" asChild>
+          <Link to="/appointments"><CalendarDays className="h-4 w-4" /> Calendar</Link>
+        </Button>
+        {open && can(MODULES.APPOINTMENTS, "create") && (
+          <Button onClick={() => setBookOpen(true)}><Plus className="h-4 w-4" /> Book visit</Button>
+        )}
+      </TabToolbar>
+      {isLoading ? (
+        <Loader />
+      ) : !data?.length ? (
+        <EmptyState icon={CalendarDays} title="No visits in the next 60 days" description={open ? "Book the next visit for this case." : "This case is closed."} />
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>When</TableHead>
+                <TableHead>Duration</TableHead>
+                <TableHead>Therapist</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell className="font-medium">
+                    {formatDateTime(a.scheduledAt)}
+                    {a.seriesId ? <span className="ml-1 text-muted-foreground" title="Weekly series">↻</span> : null}
+                  </TableCell>
+                  <TableCell>{a.durationMinutes} min</TableCell>
+                  <TableCell>{a.therapist?.name || "—"}</TableCell>
+                  <TableCell>
+                    <StatusBadge value={a.status} colorMap={APPOINTMENT_STATUS_COLORS} />
+                    {a.cancelReason ? <span className="ml-2 text-xs text-muted-foreground">{a.cancelReason}</span> : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+      <AppointmentFormDialog open={bookOpen} onOpenChange={setBookOpen} caseId={caseRecord.id} caseLabel={`${caseRecord.caseNumber} · ${caseRecord.patient?.name}`} />
+    </div>
+  );
 }
 
 export function PlansTab({ caseRecord, isCaseTherapist }) {

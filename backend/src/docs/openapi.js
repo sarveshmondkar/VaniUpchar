@@ -75,7 +75,7 @@ const ENDPOINTS = [
 
   // ---- Patients
   ["get", "/patients", "Patients", "List patients", { list: true, query: listPatientsQuerySchema, access: "Permission `patients:view`. Therapists and supervisors see only patients with a case they work on. Search is case-insensitive." }],
-  ["post", "/patients", "Patients", "Register a patient (auto code PT-0001)", { status: 201, body: createPatientSchema, access: "Admin, Coordinator." }],
+  ["post", "/patients", "Patients", "Register a patient (auto code PT-0001)", { status: 201, body: createPatientSchema, conflict: true, access: "Admin, Coordinator. A likely duplicate (same name plus date of birth or phone) returns 409 with `details.duplicates`; resend with `confirmDuplicate: true` to register anyway." }],
   ["get", "/patients/{id}", "Patients", "Get a patient with their cases", { id: true, access: "Permission `patients:view`." }],
   ["patch", "/patients/{id}", "Patients", "Update a patient", { id: true, body: updatePatientSchema, access: "Admin, Coordinator." }],
   ["delete", "/patients/{id}", "Patients", "Soft-delete a patient", { id: true, conflict: true, access: "Admin. Blocked while the patient has open cases." }],

@@ -17,6 +17,7 @@ const SAFE_USER_SELECT = {
   employeeCode: true,
   qualification: true,
   isActive: true,
+  mustChangePassword: true,
   roleId: true,
   role: { select: { id: true, name: true, code: true, rank: true, permissions: true } },
   institute: { select: { id: true, name: true } },
@@ -96,7 +97,10 @@ export async function login({ email, password }, req) {
   if (!user.institute.isActive) throw ApiError.forbidden("Institute account is inactive");
 
   const matches = await bcrypt.compare(password, user.password);
-  if (!matches) throw ApiError.unauthorized("Invalid email or password");
+  if (!matches) {
+    await recordAudit({ instituteId: user.instituteId, userId: user.id, action: "LOGIN_FAILED", module: "auth", req });
+    throw ApiError.unauthorized("Invalid email or password");
+  }
   if (!user.role.isActive) throw ApiError.forbidden("Your role has been deactivated");
 
   const { accessToken, refreshToken } = await issueTokens(user);
@@ -147,11 +151,14 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
 
   const matches = await bcrypt.compare(currentPassword, user.password);
   if (!matches) throw ApiError.badRequest("Current password is incorrect");
+  if (currentPassword === newPassword) throw ApiError.badRequest("Choose a password different from the current one");
 
   await prisma.user.update({
     where: { id: userId },
-    data: { password: await bcrypt.hash(newPassword, 10), refreshTokenHash: null },
+    data: { password: await bcrypt.hash(newPassword, 10), mustChangePassword: false },
   });
 
   await recordAudit({ instituteId: user.instituteId, userId, action: "UPDATE", module: "auth", entityType: "User", entityId: userId });
+  // Fresh tokens for this session; replacing the stored refresh hash signs out every other session.
+  return issueTokens(user);
 }

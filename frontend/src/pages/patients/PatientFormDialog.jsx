@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertTriangle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { patientsApi } from "@/api/patients.api";
 import { extractErrorMessage } from "@/lib/apiClient";
-import { cleanPayload, toDateInputValue, titleCase } from "@/lib/utils";
+import { cleanPayload, formatDate, toDateInputValue, titleCase } from "@/lib/utils";
 import { GENDERS } from "@/constants/modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +20,14 @@ const emptyForm = Object.fromEntries(FIELDS.map((f) => [f, ""]));
 
 export default function PatientFormDialog({ open, onOpenChange, patient, onSaved }) {
   const [form, setForm] = useState(emptyForm);
+  // Existing patients the server thinks this might be; registering then needs an explicit "Register anyway".
+  const [duplicates, setDuplicates] = useState(null);
   const queryClient = useQueryClient();
   const isEdit = !!patient;
 
   useEffect(() => {
     if (!open) return;
+    setDuplicates(null);
     if (patient) {
       setForm({ ...emptyForm, ...Object.fromEntries(FIELDS.map((f) => [f, patient[f] ?? ""])), dateOfBirth: toDateInputValue(patient.dateOfBirth) });
     } else {
@@ -30,7 +35,10 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
     }
   }, [patient, open]);
 
-  const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const update = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setDuplicates(null);
+  };
 
   const mutation = useMutation({
     mutationFn: (payload) => (isEdit ? patientsApi.update(patient.id, payload) : patientsApi.create(payload)),
@@ -41,12 +49,16 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
       onSaved?.(saved);
       onOpenChange(false);
     },
-    onError: (err) => toast.error(extractErrorMessage(err)),
+    onError: (err) => {
+      const found = err?.response?.data?.details?.duplicates;
+      if (found?.length) return setDuplicates(found);
+      toast.error(extractErrorMessage(err));
+    },
   });
 
   function handleSubmit(e) {
     e.preventDefault();
-    mutation.mutate(cleanPayload(form));
+    mutation.mutate({ ...cleanPayload(form), ...(duplicates ? { confirmDuplicate: true } : {}) });
   }
 
   return (
@@ -114,12 +126,32 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" rows={3} value={form.notes} onChange={(e) => update("notes", e.target.value)} />
           </div>
+          {duplicates ? (
+            <div role="alert" className="col-span-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              <p className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 text-warning" /> This patient may already be registered
+              </p>
+              <ul className="mt-2 space-y-1">
+                {duplicates.map((d) => (
+                  <li key={d.id}>
+                    <Link to={`/patients/${d.id}`} onClick={() => onOpenChange(false)} className="font-medium text-primary hover:underline">
+                      {d.patientCode} · {d.name}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {[d.dateOfBirth && `born ${formatDate(d.dateOfBirth)}`, d.phone, d.guardianName && `guardian ${d.guardianName}`].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-muted-foreground">Open the existing record instead, or register anyway if this is a different person.</p>
+            </div>
+          ) : null}
           <DialogFooter className="col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : isEdit ? "Save changes" : "Register patient"}
+              {mutation.isPending ? "Saving…" : isEdit ? "Save changes" : duplicates ? "Register anyway" : "Register patient"}
             </Button>
           </DialogFooter>
         </form>

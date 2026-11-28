@@ -19,7 +19,7 @@ import CloseCaseDialog from "@/pages/cases/CloseCaseDialog";
 import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
-import { AllocationsTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
+import { AllocationsTab, AppointmentsTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
 import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS } from "@/constants/modules";
 import { useInstituteRules } from "@/hooks/useInstituteRules";
 import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
@@ -94,6 +94,7 @@ export default function CaseDetail() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="plans">Therapy plans</TabsTrigger>
           <TabsTrigger value="progress">Goal progress</TabsTrigger>
+          <TabsTrigger value="appointments">Appointments</TabsTrigger>
           <TabsTrigger value="sessions">Sessions ({c._count?.sessions ?? 0})</TabsTrigger>
           <TabsTrigger value="reports">Progress reports</TabsTrigger>
           <TabsTrigger value="feedback">Feedback & rating</TabsTrigger>
@@ -120,6 +121,12 @@ export default function CaseDetail() {
                   <div className="rounded-lg border border-border bg-secondary/40 p-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Closed {formatDate(c.closedAt)}</p>
                     <div className="mt-1"><RichText>{c.closureReason || "No reason recorded."}</RichText></div>
+                    {c.dischargeSummary ? (
+                      <div className="mt-3 border-t border-border pt-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Discharge summary</p>
+                        <div className="mt-1"><RichText>{c.dischargeSummary}</RichText></div>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </CardContent>
@@ -152,6 +159,7 @@ export default function CaseDetail() {
 
         <TabsContent value="plans"><PlansTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="progress"><ProgressTab caseRecord={c} /></TabsContent>
+        <TabsContent value="appointments"><AppointmentsTab caseRecord={c} /></TabsContent>
         <TabsContent value="sessions"><SessionsTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="reports"><ReportsTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="feedback"><FeedbackTab caseRecord={c} canReview={canReview && !!c.therapistId} /></TabsContent>

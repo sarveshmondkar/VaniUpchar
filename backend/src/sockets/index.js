@@ -38,7 +38,7 @@ export function initSocket(httpServer) {
 
       const payload = jwt.verify(token, env.jwt.accessSecret);
       const user = await prisma.user.findFirst({
-        where: { id: payload.sub, isActive: true, deletedAt: null, role: { isActive: true }, institute: { isActive: true } },
+        where: { id: payload.sub, isActive: true, deletedAt: null, mustChangePassword: false, role: { isActive: true }, institute: { isActive: true } },
         select: { id: true, instituteId: true },
       });
       if (!user) return next(new Error("User not found or inactive"));

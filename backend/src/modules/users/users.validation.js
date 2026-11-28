@@ -14,7 +14,7 @@ export const listUsersQuerySchema = z.object({
 
 export const createUserSchema = z.object({
   name: z.string().min(2).max(150),
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(72),
   roleId: z.string().uuid(),
   phone: z.string().optional(),

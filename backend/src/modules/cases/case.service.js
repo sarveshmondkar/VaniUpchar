@@ -6,7 +6,7 @@ import { notifyCaseAllocated, notifyCaseClosed, notifyUsers } from "../../utils/
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
 import { getRules } from "../institute/institute.service.js";
-import { moveVisitsToTherapist, visitClashes } from "../appointments/appointment.service.js";
+import { moveVisitsToTherapist, visitClashes, cancelFutureVisits } from "../appointments/appointment.service.js";
 import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
 
 // True when an active case has enough sessions (the institute's threshold) for the next progress report.
@@ -73,7 +73,8 @@ export async function listCases(instituteId, user, query) {
   return { items: items.map(withReportDue(reportSessionThreshold)), page, pageSize, totalItems };
 }
 
-export async function getCase(instituteId, user, id) {
+// `req` (optional) adds the IP address to the access log entry.
+export async function getCase(instituteId, user, id, req) {
   const caseRecord = await prisma.case.findFirst({
     where: { id, instituteId, deletedAt: null, ...scopeForUser(user) },
     include: {
@@ -85,6 +86,7 @@ export async function getCase(instituteId, user, id) {
     },
   });
   if (!caseRecord) throw ApiError.notFound("Case not found");
+  await recordAudit({ instituteId, userId: user.id, action: "VIEW", module: "cases", entityType: "Case", entityId: id, req });
   const { reportSessionThreshold } = await getRules(instituteId);
   return withReportDue(reportSessionThreshold)(caseRecord);
 }
@@ -144,8 +146,13 @@ export async function deleteCase(instituteId, actingUser, id) {
   if (!existing) throw ApiError.notFound("Case not found");
   if (existing.sessionsCompleted > 0) throw ApiError.conflict("A case with logged sessions cannot be deleted");
 
-  await prisma.case.update({ where: { id }, data: { deletedAt: new Date() } });
-  await recordAudit({ instituteId, userId: actingUser.id, action: "DELETE", module: "cases", entityType: "Case", entityId: id });
+  const cancelledVisits = await prisma.$transaction(async (tx) => {
+    await tx.case.update({ where: { id }, data: { deletedAt: new Date() } });
+    const cancelled = await cancelFutureVisits(tx, id, "Case deleted");
+    await recordAudit({ instituteId, userId: actingUser.id, action: "DELETE", module: "cases", entityType: "Case", entityId: id, newValues: { cancelledVisits: cancelled }, tx });
+    return cancelled;
+  });
+  return { cancelledVisits };
 }
 
 // First allocation and any later re-allocation both go through here.
@@ -251,7 +258,7 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
 }
 
 // A case stays open until it has completely improved or is discontinued.
-export async function closeCase(instituteId, actingUser, id, { status, reason }) {
+export async function closeCase(instituteId, actingUser, id, { status, reason, dischargeSummary }) {
   const existing = await findScopedCase(instituteId, actingUser, id);
 
   if (CLOSED_CASE_STATUSES.includes(existing.status)) throw ApiError.conflict("Case is already closed");
@@ -260,12 +267,14 @@ export async function closeCase(instituteId, actingUser, id, { status, reason })
   }
 
   const now = new Date();
+  let cancelled = 0;
   const updated = await prisma.$transaction(async (tx) => {
     await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
     const caseRecord = await tx.case.update({
       where: { id },
-      data: { status, closedAt: now, closureReason: reason ?? null, updatedById: actingUser.id },
+      data: { status, closedAt: now, closureReason: reason ?? null, dischargeSummary: dischargeSummary || null, updatedById: actingUser.id },
     });
+    cancelled = await cancelFutureVisits(tx, id, `Case closed (${status.toLowerCase()})`);
 
     await recordAudit({
       instituteId,
@@ -275,7 +284,7 @@ export async function closeCase(instituteId, actingUser, id, { status, reason })
       entityType: "Case",
       entityId: id,
       oldValues: { status: existing.status },
-      newValues: { status, reason },
+      newValues: { status, reason, ...(cancelled ? { cancelledVisits: cancelled } : {}) },
       tx,
     });
     return caseRecord;
@@ -284,7 +293,7 @@ export async function closeCase(instituteId, actingUser, id, { status, reason })
   const recipients = [existing.therapistId, existing.supervisorId].filter((uid) => uid && uid !== actingUser.id);
   await notifyCaseClosed({ instituteId, userIds: recipients, caseRecord: updated, status });
 
-  return updated;
+  return { ...updated, cancelledVisits: cancelled };
 }
 
 export async function listAllocations(instituteId, user, caseId) {

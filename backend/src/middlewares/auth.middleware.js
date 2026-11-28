@@ -13,6 +13,8 @@ function readCookie(req, name) {
 
 // Verifies the HttpOnly access cookie, loads the user (with role + permissions),
 // and attaches `req.user` + `req.instituteId` for downstream handlers.
+const PASSWORD_CHANGE_PATHS = ["/api/auth/me", "/api/auth/change-password", "/api/auth/logout"];
+
 export const authenticate = asyncHandler(async (req, res, next) => {
   const token = readCookie(req, env.authCookies.accessName);
 
@@ -36,6 +38,11 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   if (!user) throw ApiError.unauthorized("User not found or inactive");
   if (!user.institute.isActive) throw ApiError.forbidden("Institute account is inactive");
   if (!user.role.isActive) throw ApiError.forbidden("Your role has been deactivated");
+
+  // A temporary password (new account or admin reset) only lets the person see who they are and change it.
+  if (user.mustChangePassword && !PASSWORD_CHANGE_PATHS.includes(req.originalUrl.split("?")[0])) {
+    throw ApiError.forbidden("Change your temporary password to continue");
+  }
 
   req.user = user;
   req.instituteId = user.instituteId;

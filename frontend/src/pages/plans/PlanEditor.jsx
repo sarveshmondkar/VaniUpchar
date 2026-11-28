@@ -37,6 +37,15 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [goals, setGoals] = useState([newGoal()]);
+  // Page mode only (the dialog version is guarded by DialogContent): warn before leaving with unsaved edits.
+  // shortcut: sidebar links inside the app aren't intercepted (HashRouter has no navigation blocker); only Back and closing the tab are.
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (isModal || !dirty) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isModal, dirty]);
 
   useEffect(() => {
     if (!isModal || !open) return;
@@ -95,6 +104,7 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
       return { saved, submit };
     },
     onSuccess: ({ saved, submit }) => {
+      setDirty(false);
       toast.success(submit ? "Plan submitted for supervisor review" : "Plan saved as draft");
       refresh();
       if (isModal) onOpenChange(false);
@@ -119,10 +129,10 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   if (isEdit && isLoading) return <Loader />;
 
   const form = (
-    <form className={isModal ? "space-y-4" : "max-w-4xl"} onSubmit={(e) => handleSubmit(e, false)}>
+    <form className={isModal ? "space-y-4" : "max-w-4xl"} onSubmit={(e) => handleSubmit(e, false)} onInput={() => setDirty(true)}>
       {!isModal && (
         <>
-          <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
+          <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => (!dirty || window.confirm("Discard your unsaved changes to this plan?")) && navigate(-1)}>
             <ArrowLeft className="h-4 w-4" /> Back
           </Button>
           <PageHeader title={`Edit plan v${existing?.version ?? ""}`} description="Define goals and the activities that will be used to reach them." />

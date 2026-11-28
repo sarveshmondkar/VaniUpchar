@@ -4,7 +4,7 @@ import { ApiError } from "../../utils/ApiError.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
-import { CASE_STATUS } from "../../constants/statuses.js";
+import { CASE_STATUS, CLOSED_CASE_STATUSES } from "../../constants/statuses.js";
 import { THERAPIST_ROLE_CODE } from "../../constants/roles.js";
 
 const INCLUDE = {
@@ -77,6 +77,15 @@ export async function moveVisitsToTherapist(tx, caseId, therapistId) {
     await tx.appointment.updateMany({ where: { id: { in: visits.map((v) => v.id) } }, data: { therapistId, reminderSentAt: null } });
   }
   return visits;
+}
+
+// Closing or deleting a case cancels its future visits, so nobody turns up and no reminders go out.
+export async function cancelFutureVisits(tx, caseId, reason) {
+  const { count } = await tx.appointment.updateMany({
+    where: { caseId, status: "SCHEDULED", scheduledAt: { gt: new Date() } },
+    data: { status: "CANCELLED", cancelReason: reason },
+  });
+  return count;
 }
 
 // Moved visits that fall outside the new therapist's hours or overlap their other visits, so someone can reschedule them.
@@ -221,7 +230,12 @@ export async function markMissed(instituteId, actingUser, id) {
 // so overlapping runs (or several server instances) never send the same reminder twice.
 export async function sendDueReminders(now = new Date()) {
   const due = await prisma.appointment.findMany({
-    where: { status: "SCHEDULED", reminderSentAt: null, scheduledAt: { gt: now, lte: new Date(now.getTime() + DAY) } },
+    where: {
+      status: "SCHEDULED",
+      reminderSentAt: null,
+      scheduledAt: { gt: now, lte: new Date(now.getTime() + DAY) },
+      case: { deletedAt: null, status: { notIn: CLOSED_CASE_STATUSES } },
+    },
     include: INCLUDE,
     take: 200,
   });

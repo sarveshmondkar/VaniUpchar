@@ -70,6 +70,6 @@ export const me = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
-  await authService.changePassword(req.user.id, req.body);
+  setAuthCookies(res, await authService.changePassword(req.user.id, req.body));
   sendSuccess(res, { message: "Password changed successfully" });
 });

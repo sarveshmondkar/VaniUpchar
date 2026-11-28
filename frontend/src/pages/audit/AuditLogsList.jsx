@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatDateTime, titleCase } from "@/lib/utils";
 
 const MODULE_OPTIONS = ["auth", "users", "patients", "cases", "therapy_plans", "sessions", "progress_reports", "feedback", "ratings"];
-const ACTION_OPTIONS = ["CREATE", "UPDATE", "DELETE", "LOGIN", "ALLOCATE", "SUBMIT", "APPROVE", "RETURN", "RATE"];
+const ACTION_OPTIONS = ["CREATE", "UPDATE", "DELETE", "VIEW", "LOGIN", "LOGIN_FAILED", "ALLOCATE", "SUBMIT", "APPROVE", "RETURN", "RATE"];
 
 export default function AuditLogsList() {
   const { setPage, filters, setFilter, queryParams } = useListState({ module: "all", action: "all" });

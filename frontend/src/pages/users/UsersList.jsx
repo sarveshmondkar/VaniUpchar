@@ -39,7 +39,7 @@ function ResetPasswordDialog({ target, onOpenChange }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reset password</DialogTitle>
-          <DialogDescription>Set a temporary password for {target?.name}. They will be signed out on every device and can change it from My Profile.</DialogDescription>
+          <DialogDescription>Set a temporary password for {target?.name}. They'll be signed out on every device and asked to choose their own password at next sign-in.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
