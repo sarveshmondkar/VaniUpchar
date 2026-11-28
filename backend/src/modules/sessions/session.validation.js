@@ -24,6 +24,7 @@ export const listSessionsQuerySchema = z.object({
   sortDir: z.enum(["asc", "desc"]).optional(),
   caseId: z.string().uuid().optional(),
   status: z.enum(SESSION_STATUS).optional(),
+  search: z.string().trim().max(100).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
 });

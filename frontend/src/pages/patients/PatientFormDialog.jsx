@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { patientsApi } from "@/api/patients.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { cleanPayload, formatDate, toDateInputValue, titleCase } from "@/lib/utils";
-import { GENDERS } from "@/constants/modules";
+import { GENDERS, HEARING_STATUSES } from "@/constants/modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,10 @@ import MasterDatalist from "@/components/common/MasterDatalist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const FIELDS = ["name", "dateOfBirth", "gender", "phone", "guardianName", "guardianPhone", "addressLine", "city", "preferredLanguage", "referredBy", "notes"];
+const FIELDS = [
+  "name", "dateOfBirth", "gender", "phone", "guardianName", "guardianPhone", "addressLine", "city", "preferredLanguage", "referredBy", "notes",
+  "medicalHistory", "developmentalHistory", "hearingStatus", "precautions", "consentGivenBy",
+];
 const emptyForm = Object.fromEntries(FIELDS.map((f) => [f, ""]));
 
 export default function PatientFormDialog({ open, onOpenChange, patient, onSaved }) {
@@ -58,7 +61,9 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
 
   function handleSubmit(e) {
     e.preventDefault();
-    mutation.mutate({ ...cleanPayload(form), ...(duplicates ? { confirmDuplicate: true } : {}) });
+    // Clearing "Consent given by" on an existing patient withdraws the recorded consent.
+    const withdrawConsent = isEdit && patient.consentGivenBy && !form.consentGivenBy.trim();
+    mutation.mutate({ ...cleanPayload(form), ...(withdrawConsent ? { consentGivenBy: null } : {}), ...(duplicates ? { confirmDuplicate: true } : {}) });
   }
 
   return (
@@ -125,6 +130,34 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" rows={3} value={form.notes} onChange={(e) => update("notes", e.target.value)} />
+          </div>
+          <p className="col-span-2 mt-2 border-t border-border pt-4 text-sm font-semibold">Clinical background</p>
+          <div className="space-y-1.5">
+            <Label htmlFor="hearingStatus">Hearing</Label>
+            <Select value={form.hearingStatus || undefined} onValueChange={(v) => update("hearingStatus", v)}>
+              <SelectTrigger id="hearingStatus"><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectContent>
+                {HEARING_STATUSES.map((h) => (<SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="precautions">Precautions</Label>
+            <Textarea id="precautions" rows={2} maxLength={2000} placeholder="Allergies, seizures, swallowing risk, behaviour support…" value={form.precautions} onChange={(e) => update("precautions", e.target.value)} />
+            <p className="text-xs text-muted-foreground">Shown at the top of every case for this patient.</p>
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="medicalHistory">Medical history</Label>
+            <Textarea id="medicalHistory" rows={2} maxLength={5000} placeholder="Conditions, surgeries, medication, ENT or neurology findings" value={form.medicalHistory} onChange={(e) => update("medicalHistory", e.target.value)} />
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="developmentalHistory">Developmental history</Label>
+            <Textarea id="developmentalHistory" rows={2} maxLength={5000} placeholder="Birth history, milestones, speech and language onset" value={form.developmentalHistory} onChange={(e) => update("developmentalHistory", e.target.value)} />
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="consentGivenBy">Consent given by</Label>
+            <Input id="consentGivenBy" maxLength={150} placeholder="Name of the patient or guardian who consented" value={form.consentGivenBy} onChange={(e) => update("consentGivenBy", e.target.value)} />
+            <p className="text-xs text-muted-foreground">Fill in once consent to therapy and to keeping these records has been given. The date is recorded automatically; clear it if consent is withdrawn.</p>
           </div>
           {duplicates ? (
             <div role="alert" className="col-span-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">

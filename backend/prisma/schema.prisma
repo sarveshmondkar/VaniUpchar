@@ -52,6 +52,7 @@ model Institute {
   therapyPlans    TherapyPlan[]
   therapySessions TherapySession[]
   progressReports ProgressReport[]
+  assessments     CaseAssessment[]
   feedbacks       SupervisorFeedback[]
   ratings         ClinicalRating[]
   notifications   Notification[]
@@ -155,6 +156,7 @@ model User {
   appointmentsCreated Appointment[]        @relation("AppointmentCreatedBy")
   workingHours        WorkingHours[]
   reportsCreated      ProgressReport[]     @relation("ReportCreatedBy")
+  assessmentsDone     CaseAssessment[]     @relation("AssessmentBy")
   reportsReviewed     ProgressReport[]     @relation("ReportReviewedBy")
   feedbackGiven       SupervisorFeedback[] @relation("FeedbackSupervisor")
   feedbackReceived    SupervisorFeedback[] @relation("FeedbackTherapist")
@@ -194,6 +196,16 @@ model Patient {
   preferredLanguage String?
   referredBy        String?
   notes             String? @db.Text
+
+  // Clinical background shown to everyone treating the patient.
+  medicalHistory       String? @db.Text
+  developmentalHistory String? @db.Text
+  hearingStatus        String? // NORMAL | MILD_LOSS | SIGNIFICANT_LOSS | HEARING_AID | COCHLEAR_IMPLANT | NOT_TESTED
+  precautions          String? @db.Text // allergies, seizures, swallowing risk...
+
+  // Consent to treatment and record keeping: who gave it and when it was recorded.
+  consentGivenBy    String?
+  consentRecordedAt DateTime?
 
   isActive    Boolean @default(true)
   createdById String?
@@ -260,6 +272,7 @@ model Case {
   plans       TherapyPlan[]
   sessions    TherapySession[]
   reports     ProgressReport[]
+  assessments CaseAssessment[]
   feedbacks   SupervisorFeedback[]
   ratings     ClinicalRating[]
 
@@ -421,6 +434,7 @@ model Appointment {
   cancelReason    String?
   sessionId       String?  @unique // set when the attended visit is logged as a session
   reminderSentAt  DateTime?
+  arrivedAt       DateTime? // front desk checked the patient in
   seriesId        String? // shared by the visits of one weekly booking
 
   createdById String
@@ -518,6 +532,33 @@ model ProgressReport {
 // ============================================================
 // SUPERVISOR FEEDBACK + CLINICAL RATING
 // ============================================================
+
+// Initial assessment or re-assessment of a case: the documented source for diagnosis and goal baselines.
+model CaseAssessment {
+  id           String   @id @default(uuid())
+  instituteId  String
+  caseId       String
+  assessedById String
+  assessedAt   DateTime
+  kind         String   @default("INITIAL") // INITIAL | REASSESSMENT
+
+  caseHistory     String? @db.Text
+  oralMotor       String? @db.Text // oral-motor / structural examination
+  hearingScreen   String? // PASS | REFER | NOT_DONE
+  tests           Json    @default("[]") // standardised tests: [{ name, score, interpretation }]
+  impressions     String  @db.Text // clinical impression / working diagnosis
+  recommendations String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onUpdate: NoAction)
+  case       Case      @relation(fields: [caseId], references: [id], onUpdate: NoAction)
+  assessedBy User      @relation("AssessmentBy", fields: [assessedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId])
+  @@map("case_assessments")
+}
 
 model SupervisorFeedback {
   id           String  @id @default(uuid())

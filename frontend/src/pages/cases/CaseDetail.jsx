@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, FileText, Flag, Hourglass, Mic2, Pencil, UserCog } from "lucide-react";
+import { ArrowLeft, ClipboardList, FileText, Flag, Hourglass, Mic2, Pencil, ShieldAlert, UserCog } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
@@ -19,7 +19,7 @@ import CloseCaseDialog from "@/pages/cases/CloseCaseDialog";
 import SessionFormDialog from "@/pages/sessions/SessionFormDialog";
 import ReportFormDialog from "@/pages/reports/ReportFormDialog";
 import PlanEditor from "@/pages/plans/PlanEditor";
-import { AllocationsTab, AppointmentsTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
+import { AllocationsTab, AppointmentsTab, AssessmentTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
 import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS } from "@/constants/modules";
 import { useInstituteRules } from "@/hooks/useInstituteRules";
 import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
@@ -89,9 +89,25 @@ export default function CaseDetail() {
         }
       />
 
+      {c.patient?.precautions ? (
+        <div role="note" className="mb-4 flex gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Precautions</p>
+            <RichText>{c.patient.precautions}</RichText>
+          </div>
+        </div>
+      ) : null}
+      {!c.patient?.consentRecordedAt ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          No consent recorded for this patient.{" "}
+          <Link to={`/patients/${c.patientId}`} className="font-medium text-primary hover:underline">Record it on the patient page</Link>.
+        </p>
+      ) : null}
       <Tabs defaultValue="overview">
         <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="assessment">Assessment</TabsTrigger>
           <TabsTrigger value="plans">Therapy plans</TabsTrigger>
           <TabsTrigger value="progress">Goal progress</TabsTrigger>
           <TabsTrigger value="appointments">Appointments</TabsTrigger>
@@ -157,6 +173,7 @@ export default function CaseDetail() {
           </div>
         </TabsContent>
 
+        <TabsContent value="assessment"><AssessmentTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="plans"><PlansTab caseRecord={c} isCaseTherapist={isCaseTherapist} /></TabsContent>
         <TabsContent value="progress"><ProgressTab caseRecord={c} /></TabsContent>
         <TabsContent value="appointments"><AppointmentsTab caseRecord={c} /></TabsContent>

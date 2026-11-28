@@ -27,8 +27,8 @@ export default function AllocateCaseDialog({ open, onOpenChange, caseRecord }) {
     onSuccess: (saved) => {
       toast.success("Case allocated — therapist and supervisor notified");
       // Booked visits move with the case; any that don't fit the new therapist's schedule need rescheduling.
-      if (saved.movedVisits) {
-        const clashes = saved.visitClashes || [];
+      const clashes = saved.visitClashes || [];
+      if (saved.movedVisits || clashes.length) {
         const moved = `${saved.movedVisits} booked visit${saved.movedVisits === 1 ? "" : "s"} moved to the new therapist`;
         if (clashes.length) {
           toast.warning(`${moved}. ${clashes.length} need rescheduling:`, { description: <ul>{clashes.map((c) => <li key={c.id}>{c.label}: {c.problem}</li>)}</ul>, duration: 15000 });

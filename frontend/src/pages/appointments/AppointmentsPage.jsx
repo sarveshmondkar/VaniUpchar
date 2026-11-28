@@ -10,6 +10,7 @@ import PageHeader from "@/components/common/PageHeader";
 import Loader from "@/components/common/Loader";
 import EmptyState from "@/components/common/EmptyState";
 import StatusBadge from "@/components/common/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import UserPicker from "@/components/common/UserPicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,13 +43,21 @@ function readView() {
 }
 
 // What the signed-in user may do with one visit; shared by the list cards and the grid's details dialog.
-function AppointmentActions({ appointment: a, onLog, onMissed, onReschedule, onCancel, missedPending }) {
+// "Arrived 10:02" once the front desk has checked the patient in.
+function ArrivedBadge({ appointment: a }) {
+  if (!a.arrivedAt || a.status !== "SCHEDULED") return null;
+  return <Badge variant="outline" className="border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Arrived {fmtTime(a.arrivedAt)}</Badge>;
+}
+
+function AppointmentActions({ appointment: a, onLog, onMissed, onReschedule, onCancel, onArrived, missedPending, arrivedPending }) {
   const { can, user } = usePermission();
   if (a.status !== "SCHEDULED") return null;
   const canEdit = can(MODULES.APPOINTMENTS, "edit");
   const started = new Date(a.scheduledAt) <= new Date();
+  const today = new Date(a.scheduledAt).toDateString() === new Date().toDateString();
   return (
     <div className="flex flex-wrap gap-2">
+      {canEdit && today && !a.arrivedAt && <Button size="sm" variant="secondary" disabled={arrivedPending} onClick={() => onArrived(a)}>Check in</Button>}
       {a.case.therapistId === user?.id && started && <Button size="sm" onClick={() => onLog(a)}>Log session</Button>}
       {canEdit && started && <Button size="sm" variant="outline" disabled={missedPending} onClick={() => onMissed(a)}>Missed</Button>}
       {canEdit && !started && <Button size="sm" variant="outline" onClick={() => onReschedule(a)}>Reschedule</Button>}
@@ -117,6 +126,16 @@ export default function AppointmentsPage() {
     onError,
   });
 
+  const arrivedMutation = useMutation({
+    mutationFn: (id) => appointmentsApi.arrived(id),
+    onSuccess: () => {
+      toast.success("Checked in. The therapist has been notified.");
+      setSelected(null);
+      refresh();
+    },
+    onError,
+  });
+
   const canBook = can(MODULES.APPOINTMENTS, "create");
   const canSetHours = can(MODULES.APPOINTMENTS, "edit") && !!calendarOwner?.id;
   const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * DAY));
@@ -125,7 +144,9 @@ export default function AppointmentsPage() {
     onMissed: (a) => missedMutation.mutate(a.id),
     onReschedule: (a) => { setSelected(null); setEditing(a); },
     onCancel: (a) => { setSelected(null); setReason(""); setCancelSeries(false); setCancelling(a); },
+    onArrived: (a) => arrivedMutation.mutate(a.id),
     missedPending: missedMutation.isPending,
+    arrivedPending: arrivedMutation.isPending,
   };
 
   return (
@@ -202,6 +223,7 @@ export default function AppointmentsPage() {
                           </p>
                         </div>
                         <StatusBadge value={a.status} colorMap={APPOINTMENT_STATUS_COLORS} />
+                        <ArrivedBadge appointment={a} />
                         <AppointmentActions appointment={a} {...actionHandlers} />
                       </CardContent>
                     </Card>
@@ -229,7 +251,10 @@ export default function AppointmentsPage() {
                 </p>
                 {selected.notes ? <p className="text-muted-foreground">{selected.notes}</p> : null}
                 {selected.cancelReason ? <p className="text-muted-foreground">Cancelled: {selected.cancelReason}</p> : null}
-                <StatusBadge value={selected.status} colorMap={APPOINTMENT_STATUS_COLORS} />
+                <div className="flex flex-wrap gap-2">
+                  <StatusBadge value={selected.status} colorMap={APPOINTMENT_STATUS_COLORS} />
+                  <ArrivedBadge appointment={selected} />
+                </div>
               </div>
               <DialogFooter>
                 <AppointmentActions appointment={selected} {...actionHandlers} />

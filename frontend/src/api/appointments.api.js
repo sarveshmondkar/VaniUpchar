@@ -7,5 +7,6 @@ export const appointmentsApi = {
   cancel: (id, reason, series = false) => api.post(`/appointments/${id}/cancel`, { reason, series }).then((r) => r.data.data),
   workingHours: (userId) => api.get("/appointments/working-hours", { params: userId ? { userId } : {} }).then((r) => r.data.data),
   setWorkingHours: (userId, slots) => api.put(`/appointments/working-hours/${userId}`, { slots }).then((r) => r.data.data),
+  arrived: (id) => api.post(`/appointments/${id}/arrived`).then((r) => r.data.data),
   missed: (id) => api.post(`/appointments/${id}/missed`).then((r) => r.data.data),
 };

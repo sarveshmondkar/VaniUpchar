@@ -6,7 +6,7 @@ import { notifyCaseAllocated, notifyCaseClosed, notifyUsers } from "../../utils/
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
 import { getRules } from "../institute/institute.service.js";
-import { moveVisitsToTherapist, visitClashes, cancelFutureVisits } from "../appointments/appointment.service.js";
+import { moveVisitsToTherapist, visitClashes, cancelFutureVisits, formatWhen } from "../appointments/appointment.service.js";
 import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
 
 // True when an active case has enough sessions (the institute's threshold) for the next progress report.
@@ -179,9 +179,10 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
 
   const now = new Date();
   let moved = [];
+  let cancelledVisits = [];
   const updated = await prisma.$transaction(async (tx) => {
     // Booked visits follow the case to the new therapist.
-    if (existing.therapistId && existing.therapistId !== therapistId) moved = await moveVisitsToTherapist(tx, id, therapistId);
+    if (existing.therapistId && existing.therapistId !== therapistId) ({ moved, cancelled: cancelledVisits } = await moveVisitsToTherapist(tx, id, therapistId));
 
     // Close the previous allocation (re-allocation) before opening a new one.
     await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
@@ -218,16 +219,20 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
       entityType: "Case",
       entityId: id,
       oldValues: { therapistId: existing.therapistId, supervisorId: existing.supervisorId },
-      newValues: { therapistId, supervisorId, remarks, ...(moved.length ? { movedVisits: moved.length } : {}) },
+      newValues: { therapistId, supervisorId, remarks, ...(moved.length ? { movedVisits: moved.length } : {}), ...(cancelledVisits.length ? { cancelledVisits: cancelledVisits.length } : {}) },
       tx,
     });
     return caseRecord;
   });
 
   let clashes = [];
-  if (moved.length) {
-    clashes = await visitClashes(moved, therapistId);
-    const count = `${moved.length} booked visit${moved.length === 1 ? "" : "s"}`;
+  if (moved.length || cancelledVisits.length) {
+    clashes = [
+      ...(await visitClashes(moved, therapistId)),
+      ...cancelledVisits.map((v) => ({ id: v.id, scheduledAt: v.scheduledAt, label: formatWhen(v.scheduledAt), problem: "cancelled, the new therapist was already booked; rebook it" })),
+    ];
+    const total = moved.length + cancelledVisits.length;
+    const count = `${total} booked visit${total === 1 ? "" : "s"}`;
     await notifyUsers({
       instituteId,
       userIds: [therapistId],

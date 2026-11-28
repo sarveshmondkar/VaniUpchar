@@ -11,4 +11,7 @@ export const casesApi = {
   allocations: (id) => api.get(`/cases/${id}/allocations`).then((r) => r.data.data),
   timeline: (id) => api.get(`/cases/${id}/timeline`).then((r) => r.data.data),
   progress: (id) => api.get(`/cases/${id}/progress`).then((r) => r.data.data),
+  assessments: (caseId) => api.get(`/cases/${caseId}/assessments`).then((r) => r.data.data),
+  createAssessment: (caseId, payload) => api.post(`/cases/${caseId}/assessments`, payload).then((r) => r.data.data),
+  updateAssessment: (caseId, id, payload) => api.patch(`/cases/${caseId}/assessments/${id}`, payload).then((r) => r.data.data),
 };

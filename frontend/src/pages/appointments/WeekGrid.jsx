@@ -86,7 +86,7 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
                   key={a.id}
                   type="button"
                   onClick={() => onOpen(a)}
-                  aria-label={`${fmtTime(a.scheduledAt)}, ${a.case.patient.name}, ${a.status.toLowerCase()}`}
+                  aria-label={`${fmtTime(a.scheduledAt)}, ${a.case.patient.name}, ${a.arrivedAt && a.status === "SCHEDULED" ? "arrived" : a.status.toLowerCase()}`}
                   className={cn("absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md", STATUS_CLASS[a.status])}
                   style={{
                     top: top(start) + 1,
@@ -97,6 +97,7 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
                 >
                   <span className="font-semibold">{fmtTime(a.scheduledAt)}</span> {a.case.patient.name}
                   {a.seriesId ? <span title="Weekly series"> ↻</span> : null}
+                  {a.arrivedAt && a.status === "SCHEDULED" ? <span title="Arrived" className="ml-1 font-bold text-emerald-600 dark:text-emerald-300">✓</span> : null}
                 </button>
               ))}
             </div>

@@ -13,6 +13,7 @@ import {
 } from "../modules/cases/case.validation.js";
 import { listPlansQuerySchema, createPlanSchema, updatePlanSchema, reviewPlanSchema } from "../modules/plans/plan.validation.js";
 import { listSessionsQuerySchema, createSessionSchema, updateSessionSchema } from "../modules/sessions/session.validation.js";
+import { createAssessmentSchema, updateAssessmentSchema } from "../modules/assessments/assessment.validation.js";
 import { listAppointmentsQuerySchema, createAppointmentSchema, updateAppointmentSchema, cancelAppointmentSchema, workingHoursSchema, workingHoursQuerySchema } from "../modules/appointments/appointment.validation.js";
 import { listReportsQuerySchema, createReportSchema, updateReportSchema, reviewReportSchema } from "../modules/reports/report.validation.js";
 import { listFeedbackQuerySchema, createFeedbackSchema } from "../modules/feedback/feedback.validation.js";
@@ -90,6 +91,9 @@ const ENDPOINTS = [
   ["post", "/cases/{id}/close", "Cases", "Close a case as IMPROVED or DISCONTINUED", { id: true, body: closeCaseSchema, conflict: true, access: "Permission `cases:edit` (Admin, Supervisor of the case). A reason is required to discontinue." }],
   ["get", "/cases/{id}/allocations", "Cases", "Allocation history of a case", { id: true, access: "Role-scoped." }],
   ["get", "/cases/{id}/timeline", "Cases", "Chronological case file", { id: true, access: "Plans, sessions, reports and feedback, newest first." }],
+  ["get", "/cases/{caseId}/assessments", "Cases", "Assessments of a case, newest first", { access: "Role-scoped like the case." }],
+  ["post", "/cases/{caseId}/assessments", "Cases", "Record an assessment", { status: 201, body: createAssessmentSchema, conflict: true, access: "Therapist allocated to the case, while it is open. Case history, oral-motor exam, hearing screen, standardised test scores, clinical impression." }],
+  ["patch", "/cases/{caseId}/assessments/{id}", "Cases", "Correct an assessment", { body: updateAssessmentSchema, conflict: true, access: "Only the therapist who wrote it, while the case is open." }],
   ["get", "/cases/{id}/progress", "Cases", "Goal-by-goal outcome data", { id: true, access: "Baseline/target per goal and accuracy per session, across approved plan versions." }],
 
   // ---- Therapy plans
@@ -113,6 +117,7 @@ const ENDPOINTS = [
   ["put", "/appointments/working-hours/{userId}", "Appointments", "Replace a therapist's weekly working hours", { body: workingHoursSchema, access: "Therapists set their own; coordinators and admins set any therapist's. An empty list removes the restriction." }],
   ["patch", "/appointments/{id}", "Appointments", "Reschedule or edit notes", { id: true, body: updateAppointmentSchema, conflict: true, access: "Only while SCHEDULED. A new time re-arms the reminder." }],
   ["post", "/appointments/{id}/cancel", "Appointments", "Cancel with a reason", { id: true, body: cancelAppointmentSchema, conflict: true, access: "Only while SCHEDULED. `series: true` also cancels the later visits of the same weekly booking." }],
+  ["post", "/appointments/{id}/arrived", "Appointments", "Check the patient in", { id: true, conflict: true, access: "Permission `appointments:edit`. Only today's scheduled visits (clinic time). Notifies the therapist." }],
   ["post", "/appointments/{id}/missed", "Appointments", "Mark a no-show", { id: true, conflict: true, access: "Only after the start time. Attended visits are closed by logging a session with `appointmentId`." }],
 
   // ---- Institute rules
@@ -195,10 +200,11 @@ const TAG_DESCRIPTIONS = {
 };
 
 function buildOperation(method, path, tag, summary, opts) {
-  const { access, body, query, id, status = 200, list, open, conflict } = opts;
+  const { access, body, query, status = 200, list, open, conflict } = opts;
 
-  const parameters = [];
-  if (id) parameters.push({ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } });
+  // Every {name} in the path is a uuid path parameter.
+  const parameters = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ name, in: "path", required: true, schema: { type: "string", format: "uuid" } }));
+  const id = parameters.length > 0;
   if (query) parameters.push(...zodToQueryParameters(query));
 
   const responses = {

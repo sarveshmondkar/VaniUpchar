@@ -51,6 +51,7 @@ export const CASE_STATUSES = ["REGISTERED", "ALLOCATED", "ACTIVE", "IMPROVED", "
 export const CASE_TYPES = ["ARTICULATION", "FLUENCY", "LANGUAGE", "VOICE", "HEARING", "APHASIA", "AUTISM_SPEECH", "OTHER"];
 export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
 export const GENDERS = ["MALE", "FEMALE", "OTHER"];
+export const HEARING_STATUSES = ["NORMAL", "MILD_LOSS", "SIGNIFICANT_LOSS", "HEARING_AID", "COCHLEAR_IMPLANT", "NOT_TESTED"];
 export const SESSION_STATUSES = ["COMPLETED", "CANCELLED", "MISSED"];
 // Level of clinician support (cueing) needed for a response.
 export const CUE_LEVELS = ["INDEPENDENT", "MINIMAL", "MODERATE", "MAXIMAL"];

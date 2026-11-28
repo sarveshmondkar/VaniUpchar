@@ -85,7 +85,7 @@ export async function createPatient(instituteId, actingUser, { confirmDuplicate,
     const patientCode = `PT-${String(patientSeq).padStart(4, "0")}`;
 
     return tx.patient.create({
-      data: { instituteId, patientCode, createdById: actingUser.id, ...payload },
+      data: { instituteId, patientCode, createdById: actingUser.id, ...payload, ...(payload.consentGivenBy ? { consentRecordedAt: new Date() } : {}) },
     });
   });
 
@@ -106,7 +106,12 @@ export async function updatePatient(instituteId, actingUser, id, payload) {
   const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null, ...patientScope(actingUser) } });
   if (!existing) throw ApiError.notFound("Patient not found");
 
-  const updated = await prisma.patient.update({ where: { id }, data: payload });
+  // A new or changed consent gets a fresh timestamp; null withdraws it.
+  const consent =
+    payload.consentGivenBy === undefined || payload.consentGivenBy === existing.consentGivenBy
+      ? {}
+      : { consentRecordedAt: payload.consentGivenBy ? new Date() : null };
+  const updated = await prisma.patient.update({ where: { id }, data: { ...payload, ...consent } });
 
   await recordAudit({
     instituteId,

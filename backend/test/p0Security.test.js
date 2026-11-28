@@ -136,7 +136,7 @@ describe("re-allocating a case moves its booked visits", () => {
     const rows = await prisma.appointment.findMany({ where: { id: { in: visits } } });
     expect(rows.every((a) => a.therapistId === therapist2.id && a.reminderSentAt === null)).toBe(true);
 
-    const notes = await prisma.notification.findMany({ where: { type: "APPOINTMENTS_MOVED" }, select: { userId: true } });
+    const notes = await prisma.notification.findMany({ where: { type: "APPOINTMENTS_MOVED", instituteId: rows[0].instituteId }, select: { userId: true } });
     expect(notes.map((n) => n.userId).sort()).toEqual([t.therapist.id, therapist2.id].sort());
   });
 });

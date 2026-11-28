@@ -16,7 +16,18 @@ export default function SessionsTable({ params, showCase = true, onPageChange })
   const columns = [
     { key: "sessionNumber", header: "#", render: (row) => <span className="font-semibold text-primary">#{row.sessionNumber}</span> },
     ...(showCase
-      ? [{ key: "case", header: "Case", render: (row) => <span className="font-mono text-xs">{row.case?.caseNumber}</span> }]
+      ? [
+          {
+            key: "case",
+            header: "Patient",
+            render: (row) => (
+              <div>
+                <p className="font-medium">{row.case?.patient?.name}</p>
+                <p className="whitespace-nowrap font-mono text-xs text-muted-foreground">{row.case?.caseNumber}</p>
+              </div>
+            ),
+          },
+        ]
       : []),
     { key: "sessionDate", header: "Date", render: (row) => formatDate(row.sessionDate) },
     { key: "status", header: "Outcome", render: (row) => <StatusBadge value={row.status} colorMap={SESSION_STATUS_COLORS} /> },

@@ -18,6 +18,10 @@ export const cancel = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: "Appointment cancelled", data: await service.cancelAppointment(req.instituteId, req.user, req.params.id, req.body) });
 });
 
+export const arrived = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: "Patient checked in", data: await service.markArrived(req.instituteId, req.user, req.params.id) });
+});
+
 export const missed = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: "Appointment marked missed", data: await service.markMissed(req.instituteId, req.user, req.params.id) });
 });

@@ -136,6 +136,7 @@ function WeekAgenda({ upcoming, showTherapist, className }) {
                   <p className="truncate text-sm font-medium">{a.case.patient.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     <span className="font-mono">{a.case.caseNumber}</span> · {a.durationMinutes} min{showTherapist ? ` · ${a.therapist.name}` : ""}
+                    {a.arrivedAt ? <span className="ml-1 font-semibold text-emerald-600 dark:text-emerald-300">· Arrived</span> : null}
                   </p>
                 </div>
               </button>

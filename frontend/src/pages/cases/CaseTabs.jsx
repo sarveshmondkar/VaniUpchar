@@ -8,6 +8,8 @@ import { ratingsApi } from "@/api/ratings.api";
 import { appointmentsApi } from "@/api/appointments.api";
 import StatusBadge from "@/components/common/StatusBadge";
 import AppointmentFormDialog from "@/pages/appointments/AppointmentFormDialog";
+import AssessmentFormDialog from "@/pages/cases/AssessmentFormDialog";
+import { AssessmentDetails, assessmentTitle } from "@/pages/cases/AssessmentView";
 import { usePermission } from "@/hooks/usePermission";
 import { APPOINTMENT_STATUS_COLORS, MODULES } from "@/constants/modules";
 import Loader from "@/components/common/Loader";
@@ -31,6 +33,49 @@ import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils"
 
 function TabToolbar({ children }) {
   return <div className="mb-3 flex flex-wrap justify-end gap-2">{children}</div>;
+}
+
+// Initial assessment and re-assessments, newest first. The case's therapist records and corrects them.
+export function AssessmentTab({ caseRecord, isCaseTherapist }) {
+  const { user } = usePermission();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const { data, isLoading } = useQuery({ queryKey: ["assessments", caseRecord.id], queryFn: () => casesApi.assessments(caseRecord.id) });
+  const open = !["IMPROVED", "DISCONTINUED"].includes(caseRecord.status);
+  return (
+    <div>
+      {isCaseTherapist && open && (
+        <TabToolbar>
+          <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" /> {data?.length ? "Add re-assessment" : "Record assessment"}</Button>
+        </TabToolbar>
+      )}
+      {isLoading ? (
+        <Loader />
+      ) : !data?.length ? (
+        <EmptyState icon={ClipboardList} title="No assessment yet" description="The therapist records the initial assessment before writing the therapy plan. Its findings are shown next to the goals while planning and reviewing." />
+      ) : (
+        <div className="space-y-4">
+          {data.map((a) => (
+            <Card key={a.id}>
+              <CardContent className="space-y-3 p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">{assessmentTitle(a)}</p>
+                    <p className="text-xs text-muted-foreground">{a.assessedBy?.name}{a.assessedBy?.qualification ? ` · ${a.assessedBy.qualification}` : ""}</p>
+                  </div>
+                  {open && a.assessedBy?.id === user?.id ? (
+                    <Button size="sm" variant="outline" onClick={() => { setEditing(a); setFormOpen(true); }}>Edit</Button>
+                  ) : null}
+                </div>
+                <AssessmentDetails assessment={a} />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+      <AssessmentFormDialog open={formOpen} onOpenChange={setFormOpen} caseId={caseRecord.id} assessment={editing} hasAssessments={!!data?.length} />
+    </div>
+  );
 }
 
 const VISIT_WINDOW_DAYS = 60; // the API returns at most 62 days per request

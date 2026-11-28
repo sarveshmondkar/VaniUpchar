@@ -68,6 +68,13 @@ export default function PatientDetail() {
               <Detail label="Address">{[patient.addressLine, patient.city].filter(Boolean).join(", ")}</Detail>
               <Detail label="Referred by">{patient.referredBy}</Detail>
               <Detail label="Notes">{patient.notes ? <RichText>{patient.notes}</RichText> : null}</Detail>
+              <Detail label="Consent">
+                {patient.consentRecordedAt ? `Given by ${patient.consentGivenBy}, recorded ${formatDate(patient.consentRecordedAt)}` : <span className="font-medium text-destructive">Not recorded</span>}
+              </Detail>
+              <Detail label="Hearing">{patient.hearingStatus ? titleCase(patient.hearingStatus) : null}</Detail>
+              <Detail label="Precautions">{patient.precautions ? <RichText>{patient.precautions}</RichText> : null}</Detail>
+              <Detail label="Medical history">{patient.medicalHistory ? <RichText>{patient.medicalHistory}</RichText> : null}</Detail>
+              <Detail label="Developmental history">{patient.developmentalHistory ? <RichText>{patient.developmentalHistory}</RichText> : null}</Detail>
             </DetailGrid>
           </CardContent>
         </Card>

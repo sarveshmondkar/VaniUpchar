@@ -31,6 +31,10 @@ export function errorHandler(err, req, res, next) {
     if (err.code === "P2025") {
       return res.status(404).json({ success: false, message: "Record not found" });
     }
+    // appointments_no_overlap: a concurrent booking took the same slot after our clash check passed.
+    if (err.meta?.driverAdapterError?.cause?.originalCode === "23P01") {
+      return res.status(409).json({ success: false, message: "Can't book: the therapist already has an appointment at that time" });
+    }
     return res.status(500).json({ success: false, message: "Database request error" });
   }
 

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PLAN_STATUS_COLORS } from "@/constants/modules";
 import { formatDate, formatDateTime, titleCase } from "@/lib/utils";
+import { LatestAssessment } from "@/pages/cases/AssessmentView";
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -90,6 +91,7 @@ export default function PlanDetail() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          <LatestAssessment caseId={plan.caseId} />
           {plan.summary ? (
             <Card>
               <CardHeader><CardTitle>Summary</CardTitle></CardHeader>

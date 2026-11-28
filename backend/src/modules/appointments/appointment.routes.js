@@ -26,6 +26,7 @@ router.put("/working-hours/:userId", can("edit"), validate({ params: userIdParam
 router.post("/", can("create"), validate({ body: createAppointmentSchema }), controller.create);
 router.patch("/:id", can("edit"), validate({ params: idParamSchema, body: updateAppointmentSchema }), controller.update);
 router.post("/:id/cancel", can("edit"), validate({ params: idParamSchema, body: cancelAppointmentSchema }), controller.cancel);
+router.post("/:id/arrived", can("edit"), validate({ params: idParamSchema }), controller.arrived);
 router.post("/:id/missed", can("edit"), validate({ params: idParamSchema }), controller.missed);
 
 export default router;

@@ -15,6 +15,7 @@ export const CLOSED_CASE_STATUSES = [CASE_STATUS.IMPROVED, CASE_STATUS.DISCONTIN
 export const CASE_TYPES = ["ARTICULATION", "FLUENCY", "LANGUAGE", "VOICE", "HEARING", "APHASIA", "AUTISM_SPEECH", "OTHER"];
 export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
 export const GENDERS = ["MALE", "FEMALE", "OTHER"];
+export const HEARING_STATUSES = ["NORMAL", "MILD_LOSS", "SIGNIFICANT_LOSS", "HEARING_AID", "COCHLEAR_IMPLANT", "NOT_TESTED"];
 
 // Therapy plan + progress report review workflow.
 export const PLAN_STATUS = {

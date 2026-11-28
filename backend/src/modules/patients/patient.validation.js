@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GENDERS } from "../../constants/statuses.js";
+import { GENDERS, HEARING_STATUSES } from "../../constants/statuses.js";
 
 export const listPatientsQuerySchema = z.object({
   page: z.string().optional(),
@@ -22,6 +22,12 @@ const patientFields = z.object({
   preferredLanguage: z.string().max(60).optional(),
   referredBy: z.string().max(150).optional(),
   notes: z.string().max(5000).optional(),
+  medicalHistory: z.string().max(5000).optional(),
+  developmentalHistory: z.string().max(5000).optional(),
+  hearingStatus: z.enum(HEARING_STATUSES).optional(),
+  precautions: z.string().max(2000).optional(),
+  // Name of the person who gave consent; null withdraws it. The server stamps the time.
+  consentGivenBy: z.string().trim().min(2).max(150).nullable().optional(),
 });
 
 // confirmDuplicate: register anyway after the "possible duplicate" warning.

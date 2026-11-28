@@ -57,6 +57,7 @@ function upcomingVisits(instituteId, user) {
       id: true,
       scheduledAt: true,
       durationMinutes: true,
+      arrivedAt: true,
       therapist: { select: { name: true } },
       case: { select: { id: true, caseNumber: true, patient: { select: { name: true } } } },
     },

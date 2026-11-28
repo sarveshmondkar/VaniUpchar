@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cleanPayload, titleCase, toDateInputValue } from "@/lib/utils";
 import { CUE_LEVELS } from "@/constants/modules";
+import { LatestAssessment } from "@/pages/cases/AssessmentView";
 
 const GOAL_TYPES = ["SHORT_TERM", "LONG_TERM"];
 const newActivity = () => ({ title: "", description: "", frequency: "" });
@@ -163,6 +164,7 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
       </Card>
 
       <div className="space-y-4">
+        <LatestAssessment caseId={caseId} />
         {goals.map((goal, gi) => (
           <Card key={gi}>
             <CardHeader className="flex-row items-center justify-between space-y-0">

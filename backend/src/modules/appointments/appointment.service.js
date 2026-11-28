@@ -17,7 +17,7 @@ const WEEK = 7 * DAY;
 // shortcut: one clinic time zone for every institute (working hours and notification text); add an institute
 // time-zone setting when serving other regions. India has no DST, so "+7 days" is always the same local time.
 export const CLINIC_TIME_ZONE = "Asia/Kolkata";
-const formatWhen = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: CLINIC_TIME_ZONE });
+export const formatWhen = (d) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: CLINIC_TIME_ZONE });
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const localFormat = new Intl.DateTimeFormat("en-US", { timeZone: CLINIC_TIME_ZONE, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
@@ -67,16 +67,34 @@ async function bookingProblem(therapistId, scheduledAt, durationMinutes, { exclu
 
 // Re-allocation hands the case's future visits to the new therapist (inside the allocation transaction).
 // A fresh reminder is armed because the new therapist hasn't had one.
+// A visit that would overlap one the new therapist already has can't move (appointments_no_overlap), so it is
+// cancelled and reported for rebooking instead.
 export async function moveVisitsToTherapist(tx, caseId, therapistId) {
   const visits = await tx.appointment.findMany({
     where: { caseId, status: "SCHEDULED", scheduledAt: { gt: new Date() }, therapistId: { not: therapistId } },
     orderBy: { scheduledAt: "asc" },
     select: { id: true, scheduledAt: true, durationMinutes: true },
   });
-  if (visits.length) {
-    await tx.appointment.updateMany({ where: { id: { in: visits.map((v) => v.id) } }, data: { therapistId, reminderSentAt: null } });
+  const moved = [];
+  const cancelled = [];
+  for (const v of visits) {
+    const end = endOf(v);
+    const nearby = await tx.appointment.findMany({
+      where: { therapistId, status: "SCHEDULED", scheduledAt: { gte: new Date(v.scheduledAt.getTime() - DAY), lt: end } },
+      select: { scheduledAt: true, durationMinutes: true },
+    });
+    (nearby.some((a) => endOf(a) > v.scheduledAt) ? cancelled : moved).push(v);
   }
-  return visits;
+  if (moved.length) {
+    await tx.appointment.updateMany({ where: { id: { in: moved.map((v) => v.id) } }, data: { therapistId, reminderSentAt: null } });
+  }
+  if (cancelled.length) {
+    await tx.appointment.updateMany({
+      where: { id: { in: cancelled.map((v) => v.id) } },
+      data: { status: "CANCELLED", cancelReason: "Case re-allocated; the new therapist was already booked at this time" },
+    });
+  }
+  return { moved, cancelled };
 }
 
 // Closing or deleting a case cancels its future visits, so nobody turns up and no reminders go out.
@@ -223,6 +241,29 @@ export async function markMissed(instituteId, actingUser, id) {
   if (existing.scheduledAt > new Date()) throw ApiError.conflict("An appointment can be marked missed only after its start time");
   const updated = await prisma.appointment.update({ where: { id }, data: { status: "MISSED" }, include: INCLUDE });
   await recordAudit({ instituteId, userId: actingUser.id, action: "MISSED", module: "appointments", entityType: "Appointment", entityId: id });
+  return updated;
+}
+
+const clinicDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIME_ZONE }).format(new Date(d)); // YYYY-MM-DD
+
+// Front-desk check-in: the patient for today's visit has arrived. The therapist is told straight away.
+export async function markArrived(instituteId, actingUser, id) {
+  const existing = await findScopedAppointment(instituteId, actingUser, id);
+  assertScheduled(existing);
+  if (clinicDay(existing.scheduledAt) !== clinicDay(new Date())) throw ApiError.conflict("Only today's visits can be checked in");
+  if (existing.arrivedAt) throw ApiError.conflict("This patient is already checked in");
+  const updated = await prisma.appointment.update({ where: { id }, data: { arrivedAt: new Date() }, include: INCLUDE });
+  await recordAudit({ instituteId, userId: actingUser.id, action: "UPDATE", module: "appointments", entityType: "Appointment", entityId: id, newValues: { arrived: true } });
+  if (updated.therapistId !== actingUser.id) {
+    await notifyUsers({
+      instituteId,
+      userIds: [updated.therapistId],
+      type: "PATIENT_ARRIVED",
+      title: `${updated.case.patient.name} has arrived`,
+      message: `For the ${formatWhen(updated.scheduledAt)} visit (${updated.case.caseNumber}).`,
+      link: "/appointments",
+    });
+  }
   return updated;
 }
 

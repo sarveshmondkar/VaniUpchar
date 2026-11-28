@@ -40,7 +40,20 @@ export async function listSessions(instituteId, user, query) {
   const where = {
     instituteId,
     deletedAt: null,
-    case: { deletedAt: null, ...scopeForUser(user) },
+    case: {
+      deletedAt: null,
+      ...scopeForUser(user),
+      // Search by patient name, patient code or case number.
+      ...(query.search
+        ? {
+            OR: [
+              { caseNumber: { contains: query.search, mode: "insensitive" } },
+              { patient: { name: { contains: query.search, mode: "insensitive" } } },
+              { patient: { patientCode: { contains: query.search, mode: "insensitive" } } },
+            ],
+          }
+        : {}),
+    },
     ...(query.caseId ? { caseId: query.caseId } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.from || query.to
@@ -54,7 +67,7 @@ export async function listSessions(instituteId, user, query) {
       orderBy,
       skip,
       take,
-      include: { createdBy: { select: { id: true, name: true } }, case: { select: { id: true, caseNumber: true } }, measures: true },
+      include: { createdBy: { select: { id: true, name: true } }, case: { select: { id: true, caseNumber: true, patient: { select: { name: true } } } }, measures: true },
     }),
     prisma.therapySession.count({ where }),
   ]);
