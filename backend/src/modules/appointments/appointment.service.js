@@ -65,6 +65,31 @@ async function bookingProblem(therapistId, scheduledAt, durationMinutes, { exclu
   return nearby.some((a) => endOf(a) > start) ? "the therapist already has an appointment at that time" : null;
 }
 
+// Re-allocation hands the case's future visits to the new therapist (inside the allocation transaction).
+// A fresh reminder is armed because the new therapist hasn't had one.
+export async function moveVisitsToTherapist(tx, caseId, therapistId) {
+  const visits = await tx.appointment.findMany({
+    where: { caseId, status: "SCHEDULED", scheduledAt: { gt: new Date() }, therapistId: { not: therapistId } },
+    orderBy: { scheduledAt: "asc" },
+    select: { id: true, scheduledAt: true, durationMinutes: true },
+  });
+  if (visits.length) {
+    await tx.appointment.updateMany({ where: { id: { in: visits.map((v) => v.id) } }, data: { therapistId, reminderSentAt: null } });
+  }
+  return visits;
+}
+
+// Moved visits that fall outside the new therapist's hours or overlap their other visits, so someone can reschedule them.
+export async function visitClashes(visits, therapistId) {
+  const hours = await prisma.workingHours.findMany({ where: { userId: therapistId } });
+  const clashes = [];
+  for (const v of visits) {
+    const problem = await bookingProblem(therapistId, v.scheduledAt, v.durationMinutes, { excludeIds: [v.id], hours });
+    if (problem) clashes.push({ id: v.id, scheduledAt: v.scheduledAt, label: formatWhen(v.scheduledAt), problem });
+  }
+  return clashes;
+}
+
 async function assertBookable(therapistId, scheduledAt, durationMinutes, options) {
   const problem = await bookingProblem(therapistId, scheduledAt, durationMinutes, options);
   if (problem) throw ApiError.conflict(`Can't book: ${problem}`);

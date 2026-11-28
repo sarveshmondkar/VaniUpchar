@@ -2,10 +2,11 @@ import prisma from "../../config/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { getPagination, getSorting, excludeSoftDeleted } from "../../utils/queryHelpers.js";
 import { recordAudit } from "../../utils/auditLogger.js";
-import { notifyCaseAllocated, notifyCaseClosed } from "../../utils/notify.js";
+import { notifyCaseAllocated, notifyCaseClosed, notifyUsers } from "../../utils/notify.js";
 import { THERAPIST_ROLE_CODE, SUPERVISOR_ROLE_CODE } from "../../constants/roles.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
 import { getRules } from "../institute/institute.service.js";
+import { moveVisitsToTherapist, visitClashes } from "../appointments/appointment.service.js";
 import { CASE_STATUS, CLOSED_CASE_STATUSES, REPORT_STATUS, PLAN_STATUS } from "../../constants/statuses.js";
 
 // True when an active case has enough sessions (the institute's threshold) for the next progress report.
@@ -170,7 +171,11 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
   if (!supervisor) throw ApiError.badRequest("supervisorId must be an active user with the Supervisor role");
 
   const now = new Date();
+  let moved = [];
   const updated = await prisma.$transaction(async (tx) => {
+    // Booked visits follow the case to the new therapist.
+    if (existing.therapistId && existing.therapistId !== therapistId) moved = await moveVisitsToTherapist(tx, id, therapistId);
+
     // Close the previous allocation (re-allocation) before opening a new one.
     await tx.caseAllocation.updateMany({ where: { caseId: id, releasedAt: null }, data: { releasedAt: now } });
 
@@ -206,11 +211,33 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
       entityType: "Case",
       entityId: id,
       oldValues: { therapistId: existing.therapistId, supervisorId: existing.supervisorId },
-      newValues: { therapistId, supervisorId, remarks },
+      newValues: { therapistId, supervisorId, remarks, ...(moved.length ? { movedVisits: moved.length } : {}) },
       tx,
     });
     return caseRecord;
   });
+
+  let clashes = [];
+  if (moved.length) {
+    clashes = await visitClashes(moved, therapistId);
+    const count = `${moved.length} booked visit${moved.length === 1 ? "" : "s"}`;
+    await notifyUsers({
+      instituteId,
+      userIds: [therapistId],
+      type: "APPOINTMENTS_MOVED",
+      title: `${count} moved to you — ${existing.caseNumber}`,
+      message: clashes.length ? `${clashes.length} clash with your schedule and need rescheduling: ${clashes.map((c) => c.label).join(", ")}` : "They fit your working hours.",
+      link: "/appointments",
+    });
+    await notifyUsers({
+      instituteId,
+      userIds: [existing.therapistId],
+      type: "APPOINTMENTS_MOVED",
+      title: `${count} handed over — ${existing.caseNumber}`,
+      message: `The case was re-allocated to ${therapist.name}.`,
+      link: "/appointments",
+    });
+  }
 
   await notifyCaseAllocated({
     instituteId,
@@ -220,7 +247,7 @@ export async function allocateCase(instituteId, actingUser, id, { therapistId, s
     patientName: updated.patient?.name,
   });
 
-  return updated;
+  return { ...updated, movedVisits: moved.length, visitClashes: clashes };
 }
 
 // A case stays open until it has completely improved or is discontinued.

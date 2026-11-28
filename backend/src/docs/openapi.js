@@ -2,7 +2,7 @@ import { env } from "../config/env.js";
 import { zodToSchema, zodToQueryParameters } from "./zodToOpenApi.js";
 
 import { registerInstituteSchema, loginSchema, changePasswordSchema } from "../modules/auth/auth.validation.js";
-import { listUsersQuerySchema, createUserSchema, updateUserSchema } from "../modules/users/users.validation.js";
+import { listUsersQuerySchema, createUserSchema, updateUserSchema, resetPasswordSchema } from "../modules/users/users.validation.js";
 import { listPatientsQuerySchema, createPatientSchema, updatePatientSchema } from "../modules/patients/patient.validation.js";
 import {
   listCasesQuerySchema,
@@ -61,10 +61,11 @@ const ENDPOINTS = [
 
   // ---- Users & roles
   ["get", "/users", "Users", "List staff", { list: true, query: listUsersQuerySchema, access: "Permission `users:view`." }],
-  ["post", "/users", "Users", "Create a staff user", { status: 201, body: createUserSchema, access: "Permission `users:create` (Admin)." }],
+  ["post", "/users", "Users", "Create a staff user", { status: 201, body: createUserSchema, access: "Permission `users:create` (Admin). The role must rank below your own (Admin may assign any)." }],
   ["get", "/users/{id}", "Users", "Get a user", { id: true, access: "Permission `users:view`." }],
-  ["patch", "/users/{id}", "Users", "Update a user", { id: true, body: updateUserSchema, access: "Permission `users:edit` (Admin)." }],
-  ["delete", "/users/{id}", "Users", "Deactivate a user", { id: true, access: "Permission `users:delete` (Admin). Cannot deactivate yourself." }],
+  ["patch", "/users/{id}", "Users", "Update a user", { id: true, body: updateUserSchema, access: "Permission `users:edit` (Admin). Only staff ranked below you, and only roles ranked below you." }],
+  ["post", "/users/{id}/reset-password", "Users", "Set a new temporary password", { id: true, body: resetPasswordSchema, access: "Permission `users:edit`. Only staff ranked below you; not yourself. Signs them out everywhere." }],
+  ["delete", "/users/{id}", "Users", "Deactivate a user", { id: true, access: "Permission `users:delete` (Admin). Cannot deactivate yourself or anyone ranked at or above you." }],
   ["get", "/roles", "Roles & permissions", "List roles with their permission matrix and member count", { access: "Permission `roles:view`." }],
   ["post", "/roles", "Roles & permissions", "Create a custom role", { status: 201, body: createRoleSchema, conflict: true, access: "Permission `roles:create` (Admin). Starts view-only (users, roles and audit excluded); rank must be below your own." }],
   ["get", "/roles/{id}", "Roles & permissions", "Get a role with its permissions", { id: true, access: "Permission `roles:view`." }],
@@ -73,7 +74,7 @@ const ENDPOINTS = [
   ["put", "/roles/{id}/permissions", "Roles & permissions", "Replace the permission matrix of a role", { id: true, body: updateRolePermissionsSchema, access: "Permission `roles:edit`. Admin permissions are fixed; you cannot grant what you do not hold. create/edit/delete imply view. Takes effect on the user's next request." }],
 
   // ---- Patients
-  ["get", "/patients", "Patients", "List patients", { list: true, query: listPatientsQuerySchema, access: "Permission `patients:view`. Search is case-insensitive." }],
+  ["get", "/patients", "Patients", "List patients", { list: true, query: listPatientsQuerySchema, access: "Permission `patients:view`. Therapists and supervisors see only patients with a case they work on. Search is case-insensitive." }],
   ["post", "/patients", "Patients", "Register a patient (auto code PT-0001)", { status: 201, body: createPatientSchema, access: "Admin, Coordinator." }],
   ["get", "/patients/{id}", "Patients", "Get a patient with their cases", { id: true, access: "Permission `patients:view`." }],
   ["patch", "/patients/{id}", "Patients", "Update a patient", { id: true, body: updatePatientSchema, access: "Admin, Coordinator." }],

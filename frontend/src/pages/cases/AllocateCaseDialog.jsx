@@ -24,9 +24,19 @@ export default function AllocateCaseDialog({ open, onOpenChange, caseRecord }) {
 
   const mutation = useMutation({
     mutationFn: (payload) => casesApi.allocate(caseRecord.id, payload),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       toast.success("Case allocated — therapist and supervisor notified");
-      ["cases", "case", "dashboard"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      // Booked visits move with the case; any that don't fit the new therapist's schedule need rescheduling.
+      if (saved.movedVisits) {
+        const clashes = saved.visitClashes || [];
+        const moved = `${saved.movedVisits} booked visit${saved.movedVisits === 1 ? "" : "s"} moved to the new therapist`;
+        if (clashes.length) {
+          toast.warning(`${moved}. ${clashes.length} need rescheduling:`, { description: <ul>{clashes.map((c) => <li key={c.id}>{c.label}: {c.problem}</li>)}</ul>, duration: 15000 });
+        } else {
+          toast.info(`${moved}.`);
+        }
+      }
+      ["cases", "case", "dashboard", "appointments"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       onOpenChange(false);
     },
     onError: (err) => toast.error(extractErrorMessage(err)),

@@ -3,12 +3,12 @@ import { sendSuccess, sendCreated, sendPaginated } from "../../utils/apiResponse
 import * as patientService from "./patient.service.js";
 
 export const listPatients = asyncHandler(async (req, res) => {
-  const { items, page, pageSize, totalItems } = await patientService.listPatients(req.instituteId, req.query);
+  const { items, page, pageSize, totalItems } = await patientService.listPatients(req.instituteId, req.user, req.query);
   sendPaginated(res, { message: "Patients fetched", items, page, pageSize, totalItems });
 });
 
 export const getPatient = asyncHandler(async (req, res) => {
-  const patient = await patientService.getPatient(req.instituteId, req.params.id);
+  const patient = await patientService.getPatient(req.instituteId, req.user, req.params.id);
   sendSuccess(res, { message: "Patient fetched", data: patient });
 });
 

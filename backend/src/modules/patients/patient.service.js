@@ -3,13 +3,21 @@ import { ApiError } from "../../utils/ApiError.js";
 import { getPagination, getSorting, buildSearchWhere, excludeSoftDeleted } from "../../utils/queryHelpers.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { CLOSED_CASE_STATUSES } from "../../constants/statuses.js";
+import { scopeForUser } from "../../utils/caseAccess.js";
 
-export async function listPatients(instituteId, query) {
+// Therapists and supervisors only see patients with a case they work on; coordinators and admins see everyone.
+function patientScope(user) {
+  const scope = scopeForUser(user);
+  return Object.keys(scope).length ? { cases: { some: { deletedAt: null, ...scope } } } : {};
+}
+
+export async function listPatients(instituteId, user, query) {
   const { page, pageSize, skip, take } = getPagination(query);
   const orderBy = getSorting(query, ["name", "patientCode", "createdAt"]);
 
   const where = excludeSoftDeleted({
     instituteId,
+    ...patientScope(user),
     ...(query.gender ? { gender: query.gender } : {}),
     ...buildSearchWhere(query.search, ["name", "patientCode", "phone", "guardianName"]),
   });
@@ -28,12 +36,12 @@ export async function listPatients(instituteId, query) {
   return { items, page, pageSize, totalItems };
 }
 
-export async function getPatient(instituteId, id) {
+export async function getPatient(instituteId, user, id) {
   const patient = await prisma.patient.findFirst({
-    where: { id, instituteId, deletedAt: null },
+    where: { id, instituteId, deletedAt: null, ...patientScope(user) },
     include: {
       cases: {
-        where: { deletedAt: null },
+        where: { deletedAt: null, ...scopeForUser(user) },
         orderBy: { createdAt: "desc" },
         select: { id: true, caseNumber: true, status: true, caseType: true, createdAt: true },
       },
@@ -72,7 +80,7 @@ export async function createPatient(instituteId, actingUser, payload) {
 }
 
 export async function updatePatient(instituteId, actingUser, id, payload) {
-  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null } });
+  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null, ...patientScope(actingUser) } });
   if (!existing) throw ApiError.notFound("Patient not found");
 
   const updated = await prisma.patient.update({ where: { id }, data: payload });
@@ -92,7 +100,7 @@ export async function updatePatient(instituteId, actingUser, id, payload) {
 }
 
 export async function deletePatient(instituteId, actingUser, id) {
-  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null } });
+  const existing = await prisma.patient.findFirst({ where: { id, instituteId, deletedAt: null, ...patientScope(actingUser) } });
   if (!existing) throw ApiError.notFound("Patient not found");
 
   const openCases = await prisma.case.count({

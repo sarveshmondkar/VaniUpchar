@@ -5,7 +5,7 @@ import { requirePermission } from "../../middlewares/rbac.middleware.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { MODULES } from "../../constants/modules.js";
 import { idParamSchema } from "../../utils/zodHelpers.js";
-import { listUsersQuerySchema, createUserSchema, updateUserSchema } from "./users.validation.js";
+import { listUsersQuerySchema, createUserSchema, updateUserSchema, resetPasswordSchema } from "./users.validation.js";
 
 const router = Router();
 router.use(authenticate);
@@ -18,6 +18,12 @@ router.patch(
   requirePermission(MODULES.USERS, "edit"),
   validate({ params: idParamSchema, body: updateUserSchema }),
   controller.updateUser
+);
+router.post(
+  "/:id/reset-password",
+  requirePermission(MODULES.USERS, "edit"),
+  validate({ params: idParamSchema, body: resetPasswordSchema }),
+  controller.resetPassword
 );
 router.delete("/:id", requirePermission(MODULES.USERS, "delete"), validate({ params: idParamSchema }), controller.deactivateUser);
 

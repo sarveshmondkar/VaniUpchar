@@ -30,3 +30,7 @@ export const updateUserSchema = z.object({
   qualification: z.string().max(150).optional(),
   isActive: z.boolean().optional(),
 });
+
+export const resetPasswordSchema = z.object({
+  password: z.string().min(8).max(72),
+});

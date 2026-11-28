@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { usersApi } from "@/api/users.api";
 import { rolesApi } from "@/api/roles.api";
+import { useAuth } from "@/context/AuthContext";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { cleanPayload } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,9 @@ export default function UserFormDialog({ open, onOpenChange, user }) {
   const isEdit = !!user;
 
   const { data: roles } = useQuery({ queryKey: ["roles"], queryFn: rolesApi.list, enabled: open });
+  const { user: me } = useAuth();
+  // Only roles ranked below your own can be assigned (Admin, rank 0, can assign any).
+  const assignableRoles = roles?.filter((r) => me?.role?.rank === 0 || r.rank > me?.role?.rank);
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +90,7 @@ export default function UserFormDialog({ open, onOpenChange, user }) {
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                {roles?.map((r) => (
+                {assignableRoles?.map((r) => (
                   <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
                 ))}
               </SelectContent>

@@ -26,3 +26,8 @@ export const deactivateUser = asyncHandler(async (req, res) => {
   await userService.deactivateUser(req.instituteId, req.user, req.params.id);
   sendSuccess(res, { message: "User deactivated" });
 });
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  await userService.resetPassword(req.instituteId, req.user, req.params.id, req.body);
+  sendSuccess(res, { message: "Password reset" });
+});

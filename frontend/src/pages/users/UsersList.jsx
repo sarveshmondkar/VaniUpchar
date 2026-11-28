@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Pencil, UserX, UserCheck } from "lucide-react";
+import { Plus, Pencil, UserX, UserCheck, KeyRound } from "lucide-react";
 import { usersApi } from "@/api/users.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { useListState } from "@/hooks/useListState";
@@ -13,11 +13,54 @@ import StatusBadge from "@/components/common/StatusBadge";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserFormDialog from "@/pages/users/UserFormDialog";
 import { MODULES, ROLE_CODES, ROLE_COLORS } from "@/constants/modules";
 import { formatDateTime, initials, titleCase } from "@/lib/utils";
+
+// Admin sets a new temporary password for someone who is locked out; they are signed out everywhere.
+function ResetPasswordDialog({ target, onOpenChange }) {
+  const [password, setPassword] = useState("");
+  const mutation = useMutation({
+    mutationFn: () => usersApi.resetPassword(target.id, password),
+    onSuccess: () => {
+      toast.success(`Password reset for ${target.name}. Share the new password with them privately.`);
+      setPassword("");
+      onOpenChange(false);
+    },
+    onError: (err) => toast.error(extractErrorMessage(err)),
+  });
+  return (
+    <Dialog open={!!target} onOpenChange={(open) => { if (!open) setPassword(""); onOpenChange(open); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Reset password</DialogTitle>
+          <DialogDescription>Set a temporary password for {target?.name}. They will be signed out on every device and can change it from My Profile.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            mutation.mutate();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="reset-password">New temporary password (min 8 characters)</Label>
+            <Input id="reset-password" type="text" autoComplete="new-password" required minLength={8} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Resetting…" : "Reset password"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function UsersList() {
   const { can, user: me } = usePermission();
@@ -27,6 +70,9 @@ export default function UsersList() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  // Staff ranked at or above you are read-only to you (the API enforces the same rule).
+  const canManage = (row) => me?.role?.rank === 0 || row.role?.rank > me?.role?.rank;
 
   const { data, isLoading, isError } = useQuery({ queryKey: ["users", queryParams], queryFn: () => usersApi.list(queryParams) });
 
@@ -81,11 +127,16 @@ export default function UsersList() {
       header: "",
       className: "text-right",
       render: (row) =>
-        row.id === me?.id ? null : (
+        row.id === me?.id || !canManage(row) ? null : (
           <div className="flex justify-end gap-1">
             {can(MODULES.USERS, "edit") && (
               <Button variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row); setFormOpen(true); }}>
                 <Pencil className="h-4 w-4" />
+              </Button>
+            )}
+            {can(MODULES.USERS, "edit") && row.isActive && (
+              <Button variant="ghost" size="icon" aria-label={`Reset password for ${row.name}`} title="Reset password" onClick={() => setResetTarget(row)}>
+                <KeyRound className="h-4 w-4" />
               </Button>
             )}
             {can(MODULES.USERS, "delete") &&
@@ -145,6 +196,7 @@ export default function UsersList() {
       <DataTable columns={columns} rows={data?.data} isLoading={isLoading} isError={isError} pagination={data?.meta?.pagination} onPageChange={setPage} emptyTitle="No staff found" />
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
+      <ResetPasswordDialog target={resetTarget} onOpenChange={(open) => !open && setResetTarget(null)} />
       <ConfirmDialog
         open={!!deactivateTarget}
         onOpenChange={(open) => !open && setDeactivateTarget(null)}

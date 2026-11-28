@@ -18,6 +18,21 @@ const USER_SELECT = {
   role: { select: { id: true, name: true, code: true, rank: true } },
 };
 
+// Lower rank = more senior. Admin (rank 0) manages anyone; everyone else only people and roles ranked below them,
+// so a role given staff permissions can't create, promote, deactivate or reset an Admin (same rule as roles.service).
+function assertOutranks(actingUser, rank) {
+  if (actingUser.role?.rank === 0) return;
+  if (rank <= actingUser.role?.rank) throw ApiError.forbidden("You can only manage staff ranked below your own role");
+}
+
+// The staff member being changed, with their role rank for the check above.
+async function findManagedUser(instituteId, actingUser, id) {
+  const existing = await prisma.user.findFirst({ where: { id, instituteId, deletedAt: null }, include: { role: { select: { rank: true } } } });
+  if (!existing) throw ApiError.notFound("User not found");
+  if (id !== actingUser.id) assertOutranks(actingUser, existing.role.rank);
+  return existing;
+}
+
 export async function listUsers(instituteId, query) {
   const { page, pageSize, skip, take } = getPagination(query);
   const orderBy = getSorting(query, ["name", "email", "createdAt", "lastLogin"]);
@@ -51,6 +66,7 @@ export async function createUser(instituteId, actingUser, payload) {
 
   const role = await prisma.role.findFirst({ where: { id: payload.roleId, instituteId, isActive: true } });
   if (!role) throw ApiError.badRequest("Invalid role for this institute");
+  assertOutranks(actingUser, role.rank);
 
   const { password, ...rest } = payload;
   const created = await prisma.user.create({
@@ -72,8 +88,7 @@ export async function createUser(instituteId, actingUser, payload) {
 }
 
 export async function updateUser(instituteId, actingUser, id, payload) {
-  const existing = await prisma.user.findFirst({ where: { id, instituteId, deletedAt: null } });
-  if (!existing) throw ApiError.notFound("User not found");
+  const existing = await findManagedUser(instituteId, actingUser, id);
 
   if (id === actingUser.id && (payload.isActive === false || payload.roleId)) {
     throw ApiError.badRequest("You cannot deactivate or change the role of your own account");
@@ -82,6 +97,7 @@ export async function updateUser(instituteId, actingUser, id, payload) {
   if (payload.roleId) {
     const role = await prisma.role.findFirst({ where: { id: payload.roleId, instituteId, isActive: true } });
     if (!role) throw ApiError.badRequest("Invalid role for this institute");
+    assertOutranks(actingUser, role.rank);
   }
 
   const updated = await prisma.user.update({
@@ -111,9 +127,17 @@ export async function updateUser(instituteId, actingUser, id, payload) {
 export async function deactivateUser(instituteId, actingUser, id) {
   if (id === actingUser.id) throw ApiError.badRequest("You cannot deactivate your own account");
 
-  const existing = await prisma.user.findFirst({ where: { id, instituteId, deletedAt: null } });
-  if (!existing) throw ApiError.notFound("User not found");
+  await findManagedUser(instituteId, actingUser, id);
 
   await prisma.user.update({ where: { id }, data: { isActive: false, refreshTokenHash: null } });
   await recordAudit({ instituteId, userId: actingUser.id, action: "DELETE", module: "users", entityType: "User", entityId: id });
+}
+
+// Sets a new temporary password for a staff member who is locked out, and signs them out everywhere.
+export async function resetPassword(instituteId, actingUser, id, { password }) {
+  if (id === actingUser.id) throw ApiError.badRequest("Change your own password from My Profile");
+  await findManagedUser(instituteId, actingUser, id);
+
+  await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(password, 10), refreshTokenHash: null } });
+  await recordAudit({ instituteId, userId: actingUser.id, action: "UPDATE", module: "users", entityType: "User", entityId: id, newValues: { passwordReset: true } });
 }
