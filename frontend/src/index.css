@@ -2,72 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
-/* VaniUpchar theme: deep teal (primary) + coral (accent) on a soft mint canvas. */
+/*
+  VaniUpchar design tokens.
+  Quiet cool-grey surfaces (people read these for hours), deep teal as the one accent,
+  coral only for "needs attention" marks (unread counts, report due). Status hues are toned
+  semantic colours and only ever appear as small dots or text, never as fills.
+*/
 @layer base {
   :root {
-    --background: 168 28% 97%;
-    --foreground: 196 34% 13%;
+    --background: 200 14% 97%;
+    --foreground: 200 20% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 196 34% 13%;
+    --card-foreground: 200 20% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 196 34% 13%;
+    --popover-foreground: 200 20% 11%;
 
-    --primary: 177 80% 21%;
-    --primary-foreground: 168 40% 98%;
+    --primary: 178 75% 23%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 168 26% 93%;
-    --secondary-foreground: 177 80% 17%;
+    --secondary: 200 12% 94%;
+    --secondary-foreground: 200 20% 14%;
 
-    --muted: 168 20% 94%;
-    --muted-foreground: 190 12% 40%;
+    --muted: 200 12% 95%;
+    --muted-foreground: 200 8% 38%;
 
-    --accent: 12 88% 58%;
+    --accent: 12 78% 46%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 350 78% 48%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 354 70% 44%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 152 62% 32%;
-    --success-foreground: 0 0% 98%;
+    --success: 152 60% 27%;
+    --success-foreground: 0 0% 100%;
 
-    --warning: 36 96% 46%;
-    --warning-foreground: 30 50% 12%;
+    --warning: 32 92% 31%;
+    --warning-foreground: 0 0% 100%;
 
-    --border: 170 20% 86%;
-    --input: 170 20% 84%;
-    --ring: 177 70% 30%;
+    --info: 212 65% 42%;
 
-    --radius: 0.75rem;
+    --border: 200 12% 89%;
+    --input: 200 12% 84%;
+    --ring: 178 75% 28%;
+
+    --radius: 0.5rem;
   }
 
-  /* Dark theme: deep ink-teal canvas, brighter teal primary for contrast. */
   .dark {
     color-scheme: dark;
-    --background: 196 32% 8%;
-    --foreground: 168 20% 93%;
-    --card: 196 28% 11%;
-    --card-foreground: 168 20% 93%;
-    --popover: 196 28% 12%;
-    --popover-foreground: 168 20% 93%;
-    --primary: 172 62% 48%;
-    --primary-foreground: 196 40% 8%;
-    --secondary: 195 22% 17%;
-    --secondary-foreground: 168 30% 88%;
-    --muted: 195 20% 15%;
-    --muted-foreground: 190 12% 66%;
-    --accent: 12 88% 62%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 350 72% 56%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 152 55% 45%;
-    --success-foreground: 196 40% 8%;
-    --warning: 38 92% 55%;
+    --background: 200 12% 7%;
+    --foreground: 200 10% 92%;
+    --card: 200 10% 10%;
+    --card-foreground: 200 10% 92%;
+    --popover: 200 10% 11%;
+    --popover-foreground: 200 10% 92%;
+    --primary: 174 55% 50%;
+    --primary-foreground: 200 30% 7%;
+    --secondary: 200 8% 16%;
+    --secondary-foreground: 200 10% 90%;
+    --muted: 200 8% 14%;
+    --muted-foreground: 200 6% 64%;
+    --accent: 12 85% 64%;
+    --accent-foreground: 200 30% 7%;
+    --destructive: 354 75% 66%;
+    --destructive-foreground: 200 30% 7%;
+    --success: 152 50% 50%;
+    --success-foreground: 200 30% 7%;
+    --warning: 38 90% 58%;
     --warning-foreground: 30 50% 10%;
-    --border: 195 18% 22%;
-    --input: 195 18% 26%;
-    --ring: 172 62% 48%;
+    --info: 212 75% 68%;
+    --border: 200 8% 18%;
+    --input: 200 8% 24%;
+    --ring: 174 55% 50%;
   }
 }
 
@@ -80,9 +87,23 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
   h1, h2, h3, h4 {
-    @apply font-bold tracking-tight text-primary;
+    @apply font-semibold text-foreground;
+  }
+  :focus-visible {
+    @apply outline-none;
+  }
+}
+
+@layer components {
+  /* Case and patient file numbers: the product's signature tag. */
+  .file-ref {
+    @apply inline-flex items-center whitespace-nowrap rounded border border-border bg-muted px-1.5 py-px font-mono text-xs font-medium tabular-nums text-foreground;
+  }
+  a.file-ref {
+    @apply transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 }
 
@@ -96,11 +117,5 @@
   }
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
-  }
-  /* Auth screen backdrop: teal gradient with soft radial glows. */
-  .auth-backdrop {
-    background-image: radial-gradient(circle at 20% 15%, hsl(172 70% 32% / 0.55), transparent 45%),
-      radial-gradient(circle at 85% 90%, hsl(12 88% 58% / 0.28), transparent 40%),
-      linear-gradient(160deg, hsl(177 80% 19%), hsl(185 75% 12%));
   }
 }

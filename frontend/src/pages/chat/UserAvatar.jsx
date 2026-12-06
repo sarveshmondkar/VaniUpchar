@@ -11,7 +11,7 @@ export default function UserAvatar({ user, online, className }) {
       </Avatar>
       <span
         title={online ? "Online" : "Offline"}
-        className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card", online ? "bg-emerald-500" : "bg-muted-foreground/40")}
+        className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card", online ? "bg-success" : "bg-muted-foreground/40")}
       />
     </span>
   );

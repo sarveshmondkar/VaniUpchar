@@ -14,7 +14,7 @@ export default function SessionsTable({ params, showCase = true, onPageChange })
   const { data, isLoading, isError } = useQuery({ queryKey: ["sessions", params], queryFn: () => sessionsApi.list(params) });
 
   const columns = [
-    { key: "sessionNumber", header: "#", render: (row) => <span className="font-semibold text-primary">#{row.sessionNumber}</span> },
+    { key: "sessionNumber", header: "#", render: (row) => <span className="font-mono text-sm tabular-nums">#{row.sessionNumber}</span> },
     ...(showCase
       ? [
           {
@@ -23,17 +23,17 @@ export default function SessionsTable({ params, showCase = true, onPageChange })
             render: (row) => (
               <div>
                 <p className="font-medium">{row.case?.patient?.name}</p>
-                <p className="whitespace-nowrap font-mono text-xs text-muted-foreground">{row.case?.caseNumber}</p>
+                <span className="file-ref">{row.case?.caseNumber}</span>
               </div>
             ),
           },
         ]
       : []),
-    { key: "sessionDate", header: "Date", render: (row) => formatDate(row.sessionDate) },
+    { key: "sessionDate", className: "whitespace-nowrap tabular-nums", header: "Date", render: (row) => formatDate(row.sessionDate) },
     { key: "status", header: "Outcome", render: (row) => <StatusBadge value={row.status} colorMap={SESSION_STATUS_COLORS} /> },
-    { key: "duration", header: "Duration", render: (row) => (row.durationMinutes ? `${row.durationMinutes} min` : "—") },
-    { key: "activitiesDone", header: "Activities", render: (row) => <span className="line-clamp-1 max-w-xs text-muted-foreground">{row.activitiesDone}</span> },
-    { key: "by", header: "Logged by", render: (row) => row.createdBy?.name },
+    { key: "duration", className: "hidden md:table-cell tabular-nums whitespace-nowrap", header: "Duration", render: (row) => (row.durationMinutes ? `${row.durationMinutes} min` : "—") },
+    { key: "activitiesDone", className: "hidden lg:table-cell", header: "Activities", render: (row) => <span className="line-clamp-1 max-w-xs text-muted-foreground">{row.activitiesDone}</span> },
+    { key: "by", className: "hidden xl:table-cell", header: "Logged by", render: (row) => row.createdBy?.name },
   ];
 
   return (

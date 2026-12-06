@@ -11,7 +11,7 @@ export default function PlansTable({ params, showCase = true, onPageChange }) {
   const { data, isLoading, isError } = useQuery({ queryKey: ["plans", params], queryFn: () => plansApi.list(params) });
 
   const columns = [
-    { key: "version", header: "Version", render: (row) => <span className="font-semibold text-primary">v{row.version}</span> },
+    { key: "version", header: "Version", render: (row) => <span className="font-mono text-sm tabular-nums">v{row.version}</span> },
     ...(showCase
       ? [
           {
@@ -19,7 +19,7 @@ export default function PlansTable({ params, showCase = true, onPageChange }) {
             header: "Case",
             render: (row) => (
               <div>
-                <p className="font-mono text-xs">{row.case?.caseNumber}</p>
+                <span className="file-ref">{row.case?.caseNumber}</span>
                 <p className="text-xs text-muted-foreground">{row.case?.patient?.name}</p>
               </div>
             ),
@@ -27,10 +27,10 @@ export default function PlansTable({ params, showCase = true, onPageChange }) {
         ]
       : []),
     { key: "title", header: "Plan", render: (row) => row.title || <span className="text-muted-foreground">Untitled plan</span> },
-    { key: "goals", header: "Goals", render: (row) => row._count?.goals ?? 0 },
+    { key: "goals", className: "hidden sm:table-cell tabular-nums", header: "Goals", render: (row) => row._count?.goals ?? 0 },
     { key: "status", header: "Status", render: (row) => <StatusBadge value={row.status} colorMap={PLAN_STATUS_COLORS} /> },
-    { key: "submittedAt", header: "Submitted", render: (row) => formatDate(row.submittedAt) },
-    { key: "by", header: "Therapist", render: (row) => row.createdBy?.name },
+    { key: "submittedAt", className: "hidden md:table-cell whitespace-nowrap tabular-nums", header: "Submitted", render: (row) => formatDate(row.submittedAt) },
+    { key: "by", className: "hidden lg:table-cell", header: "Therapist", render: (row) => row.createdBy?.name },
   ];
 
   return (

@@ -38,7 +38,7 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="My profile" description="Your account details and password." />
+      <PageHeader title="My profile" description="Your account details and password" />
 
       <Card className="mb-4">
         <CardContent className="flex flex-col gap-6 p-6 sm:flex-row">
@@ -47,7 +47,7 @@ export default function ProfilePage() {
           </Avatar>
           <div className="flex-1">
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold">{user?.name}</h2>
+              <h2 className="text-xl font-semibold">{user?.name}</h2>
               <StatusBadge value={user?.role?.code} colorMap={ROLE_COLORS} />
             </div>
             <DetailGrid>
@@ -74,7 +74,7 @@ export default function ProfilePage() {
               <Input id="currentPassword" type="password" required value={form.currentPassword} onChange={update("currentPassword")} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="newPassword">New password (min 8 characters)</Label>
+              <Label htmlFor="newPassword">New password <span className="font-normal text-muted-foreground">(at least 8 characters)</span></Label>
               <Input id="newPassword" type="password" required minLength={8} maxLength={72} value={form.newPassword} onChange={update("newPassword")} />
             </div>
             <div className="space-y-1.5">

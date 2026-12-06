@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 // Label + value pair used in detail views.
 export function Detail({ label, children, className }) {
   return (
-    <div className={className}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+    <div className={cn("min-w-0", className)}>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <div className="mt-1 text-sm text-foreground">{children || <span className="text-muted-foreground">—</span>}</div>
     </div>
   );

@@ -66,25 +66,25 @@ export default function UserFormDialog({ open, onOpenChange, user }) {
           <DialogTitle>{isEdit ? "Edit staff member" : "Add staff member"}</DialogTitle>
           <DialogDescription>{isEdit ? "Update role and profile details." : "Create a login for a coordinator, supervisor or therapist."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="name">Full name *</Label>
+        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="name">Full name <span className="text-destructive">*</span></Label>
             <Input id="name" required minLength={2} value={form.name} onChange={(e) => update("name", e.target.value)} />
           </div>
           {!isEdit && (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email *</Label>
+                <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
                 <Input id="email" type="email" required value={form.email} onChange={(e) => update("email", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="password">Temporary password *</Label>
+                <Label htmlFor="password">Temporary password <span className="text-destructive">*</span></Label>
                 <Input id="password" type="password" required minLength={8} maxLength={72} value={form.password} onChange={(e) => update("password", e.target.value)} />
               </div>
             </>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="user-role">Role *</Label>
+            <Label htmlFor="user-role">Role <span className="text-destructive">*</span></Label>
             <Select value={form.roleId || undefined} onValueChange={(v) => update("roleId", v)}>
               <SelectTrigger id="user-role">
                 <SelectValue placeholder="Select role" />
@@ -108,7 +108,7 @@ export default function UserFormDialog({ open, onOpenChange, user }) {
             <Label htmlFor="qualification">Qualification</Label>
             <Input id="qualification" maxLength={150} placeholder="e.g. B.ASLP Intern" value={form.qualification} onChange={(e) => update("qualification", e.target.value)} />
           </div>
-          <DialogFooter className="col-span-2 mt-2">
+          <DialogFooter className="sm:col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : isEdit ? "Save changes" : "Create staff member"}</Button>
           </DialogFooter>

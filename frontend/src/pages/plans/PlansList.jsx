@@ -29,7 +29,7 @@ export default function PlansList() {
       />
       <div className="mb-4">
         <Select value={filters.status} onValueChange={(v) => setFilter("status", v)}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="All statuses" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-52"><SelectValue placeholder="All statuses" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}

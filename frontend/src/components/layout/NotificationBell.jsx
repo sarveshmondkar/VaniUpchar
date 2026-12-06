@@ -3,7 +3,6 @@ import { Bell, CheckCheck } from "lucide-react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { notificationsApi } from "@/api/notifications.api";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -42,17 +41,17 @@ export default function NotificationBell() {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>
-          <Bell className="h-5 w-5" />
+          <Bell className="h-[18px] w-[18px] text-muted-foreground" />
           {unreadCount > 0 && (
-            <Badge variant="accent" className="absolute -right-1 -top-1 h-5 min-w-5 justify-center rounded-full px-1 text-[10px]">
+            <span className="absolute right-1 top-1 min-w-4 rounded bg-accent px-1 font-mono text-[10px] font-medium leading-4 text-accent-foreground">
               {unreadCount > 9 ? "9+" : unreadCount}
-            </Badge>
+            </span>
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
-          <p className="font-semibold text-primary">Notifications</p>
+          <p className="text-sm font-semibold">Notifications</p>
           {unreadCount > 0 && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => markAllMutation.mutate()}>
               <CheckCheck className="h-3.5 w-3.5" /> Mark all read
@@ -62,23 +61,24 @@ export default function NotificationBell() {
         <Separator />
         <div className="max-h-80 overflow-y-auto scrollbar-thin">
           {!items.length ? (
-            <EmptyState title="You're all caught up" description="No new notifications." className="border-0 py-8" />
+            <EmptyState title="All caught up" description="No new notifications" className="border-0 py-8" />
           ) : (
             items.map((n) => (
               <button
                 key={n.id}
                 onClick={() => open(n)}
-                className={cn("flex w-full flex-col gap-0.5 border-b border-border px-4 py-3 text-left text-sm hover:bg-secondary/50", n.isRead ? "opacity-70" : "bg-primary/5")}
+                className={cn("relative flex w-full flex-col gap-0.5 border-b border-border py-3 pl-7 pr-4 text-left text-sm transition-colors last:border-0 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none", n.isRead && "text-muted-foreground")}
               >
-                <span className="font-medium text-foreground">{n.title}</span>
+                {!n.isRead ? <span className="absolute left-3 top-[18px] h-1.5 w-1.5 rounded-full bg-accent" aria-label="Unread" /> : null}
+                <span className={cn("font-medium", n.isRead ? "text-muted-foreground" : "text-foreground")}>{n.title}</span>
                 {n.message ? <span className="text-xs text-muted-foreground">{n.message}</span> : null}
-                <span className="text-[11px] text-muted-foreground">{formatDateTime(n.createdAt)}</span>
+                <span className="mt-0.5 text-xs tabular-nums text-muted-foreground">{formatDateTime(n.createdAt)}</span>
               </button>
             ))
           )}
         </div>
         <Separator />
-        <Button variant="ghost" className="w-full rounded-t-none text-xs" onClick={() => navigate("/notifications")}>
+        <Button variant="ghost" className="h-10 w-full rounded-t-none text-sm text-muted-foreground" onClick={() => navigate("/notifications")}>
           View all notifications
         </Button>
       </PopoverContent>

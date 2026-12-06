@@ -1,3 +1,4 @@
+import { AlertCircle } from "lucide-react";
 import Loader from "@/components/common/Loader";
 import EmptyState from "@/components/common/EmptyState";
 import PaginationBar from "@/components/common/PaginationBar";
@@ -17,7 +18,7 @@ export default function DataTable({
   rows,
   isLoading,
   isError,
-  errorMessage = "Failed to load data.",
+  errorMessage = "Check your connection and refresh the page.",
   pagination,
   onPageChange,
   emptyTitle = "No records found",
@@ -26,12 +27,12 @@ export default function DataTable({
   onRowClick,
   rowClassName,
 }) {
-  if (isLoading) return <Loader />;
-  if (isError) return <EmptyState title="Something went wrong" description={errorMessage} />;
+  if (isLoading) return <Loader className="rounded-xl border border-border bg-card" />;
+  if (isError) return <EmptyState icon={AlertCircle} title="Couldn't load this list" description={errorMessage} />;
   if (!rows?.length) return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
 
   return (
-    <div className="rounded-xl border border-border bg-card shadow-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -46,7 +47,9 @@ export default function DataTable({
           {rows.map((row) => (
             <TableRow
               key={row.id}
-              className={cn(onRowClick && "cursor-pointer", rowClassName?.(row))}
+              className={cn(onRowClick && "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none", rowClassName?.(row))}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={onRowClick ? (e) => e.key === "Enter" && e.target === e.currentTarget && onRowClick(row) : undefined}
               onClick={(event) => handleRowClick(event, row, onRowClick)}
             >
               {columns.map((col) => (

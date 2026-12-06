@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [
-  { value: "IMPROVED", label: "Completely improved", hint: "Therapy goals achieved (needs an active case).", tone: "border-success bg-success/10 text-success" },
-  { value: "DISCONTINUED", label: "Discontinued", hint: "Stopped for another reason — a reason is required.", tone: "border-destructive bg-destructive/10 text-destructive" },
+  { value: "IMPROVED", label: "Completely improved", hint: "Therapy goals achieved (needs an active case)", tone: "border-success bg-success/5 [&>span:first-child]:text-success" },
+  { value: "DISCONTINUED", label: "Discontinued", hint: "Stopped for another reason. A reason is required", tone: "border-destructive bg-destructive/5 [&>span:first-child]:text-destructive" },
 ];
 
 export default function CloseCaseDialog({ open, onOpenChange, caseRecord }) {
@@ -59,27 +59,29 @@ export default function CloseCaseDialog({ open, onOpenChange, caseRecord }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Close case {caseRecord?.caseNumber}</DialogTitle>
           <DialogDescription>Closing ends the therapy cycle and cancels any booked visits. This can't be undone.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-2">
+          <div role="radiogroup" aria-label="Outcome" className="grid gap-2">
             {OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
+                role="radio"
+                aria-checked={status === opt.value}
                 onClick={() => setStatus(opt.value)}
-                className={cn("rounded-lg border-2 px-4 py-3 text-left transition-colors", status === opt.value ? opt.tone : "border-input hover:bg-secondary")}
+                className={cn("rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", status === opt.value ? opt.tone : "border-input hover:bg-secondary")}
               >
-                <span className="block text-sm font-semibold">{opt.label}</span>
+                <span className="block text-sm font-medium">{opt.label}</span>
                 <span className="block text-xs text-muted-foreground">{opt.hint}</span>
               </button>
             ))}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="reason">Reason {status === "DISCONTINUED" ? "*" : "(optional)"}</Label>
+            <Label htmlFor="reason">Reason {status === "DISCONTINUED" ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
             <Textarea id="reason" rows={3} required={status === "DISCONTINUED"} minLength={status === "DISCONTINUED" ? 3 : undefined} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <div className="space-y-1.5">

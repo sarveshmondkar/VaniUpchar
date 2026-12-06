@@ -30,7 +30,7 @@ export default function AuditLogsList() {
         ),
     },
     { key: "action", header: "Action", render: (row) => <Badge variant="secondary">{row.action}</Badge> },
-    { key: "module", header: "Module", render: (row) => titleCase(row.module) },
+    { key: "module", className: "hidden md:table-cell", header: "Module", render: (row) => titleCase(row.module) },
     {
       key: "entity",
       header: "Entity",
@@ -41,15 +41,15 @@ export default function AuditLogsList() {
         </div>
       ),
     },
-    { key: "ip", header: "IP", render: (row) => <span className="text-xs text-muted-foreground">{row.ipAddress || "—"}</span> },
+    { key: "ip", className: "hidden xl:table-cell", header: "IP", render: (row) => <span className="text-xs text-muted-foreground">{row.ipAddress || "—"}</span> },
   ];
 
   return (
     <div>
-      <PageHeader title="Audit log" description="Every create, review, allocation and login across the institute." />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <PageHeader title="Audit log" description="Every create, review, allocation and login across the institute" />
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
         <Select value={filters.module} onValueChange={(v) => setFilter("module", v)}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="All modules" />
           </SelectTrigger>
           <SelectContent>
@@ -60,7 +60,7 @@ export default function AuditLogsList() {
           </SelectContent>
         </Select>
         <Select value={filters.action} onValueChange={(v) => setFilter("action", v)}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue placeholder="All actions" />
           </SelectTrigger>
           <SelectContent>

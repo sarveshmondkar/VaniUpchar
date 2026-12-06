@@ -22,7 +22,7 @@ export default function SessionsList() {
     <div>
       <PageHeader
         title="Sessions"
-        description="Therapy sessions logged across your cases."
+        description="Therapy sessions logged across your cases"
         actions={
           can(MODULES.SESSIONS, "create") && (
             <Button onClick={() => setFormOpen(true)}>
@@ -42,7 +42,7 @@ export default function SessionsList() {
           <Input id="sessions-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter("to", e.target.value)} />
         </div>
         <Select value={filters.status} onValueChange={(v) => setFilter("status", v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All outcomes" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All outcomes" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All outcomes</SelectItem>
             {SESSION_STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}

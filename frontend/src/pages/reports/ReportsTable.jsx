@@ -11,7 +11,7 @@ export default function ReportsTable({ params, showCase = true, onPageChange }) 
   const { data, isLoading, isError } = useQuery({ queryKey: ["reports", params], queryFn: () => reportsApi.list(params) });
 
   const columns = [
-    { key: "reportNumber", header: "Report", render: (row) => <span className="font-semibold text-primary">#{row.reportNumber}</span> },
+    { key: "reportNumber", header: "Report", render: (row) => <span className="font-mono text-sm tabular-nums">#{row.reportNumber}</span> },
     ...(showCase
       ? [
           {
@@ -19,18 +19,18 @@ export default function ReportsTable({ params, showCase = true, onPageChange }) 
             header: "Case",
             render: (row) => (
               <div>
-                <p className="font-mono text-xs">{row.case?.caseNumber}</p>
+                <span className="file-ref">{row.case?.caseNumber}</span>
                 <p className="text-xs text-muted-foreground">{row.case?.patient?.name}</p>
               </div>
             ),
           },
         ]
       : []),
-    { key: "range", header: "Sessions", render: (row) => `${row.fromSession}–${row.toSession}` },
-    { key: "recommendation", header: "Recommendation", render: (row) => (row.recommendation ? titleCase(row.recommendation) : "—") },
+    { key: "range", className: "hidden sm:table-cell tabular-nums whitespace-nowrap", header: "Sessions", render: (row) => `${row.fromSession}–${row.toSession}` },
+    { key: "recommendation", className: "hidden lg:table-cell", header: "Recommendation", render: (row) => (row.recommendation ? titleCase(row.recommendation) : "—") },
     { key: "status", header: "Status", render: (row) => <StatusBadge value={row.status} colorMap={REPORT_STATUS_COLORS} /> },
-    { key: "submittedAt", header: "Submitted", render: (row) => formatDate(row.submittedAt) },
-    { key: "by", header: "Therapist", render: (row) => row.createdBy?.name },
+    { key: "submittedAt", className: "hidden md:table-cell whitespace-nowrap tabular-nums", header: "Submitted", render: (row) => formatDate(row.submittedAt) },
+    { key: "by", className: "hidden lg:table-cell", header: "Therapist", render: (row) => row.createdBy?.name },
   ];
 
   return (

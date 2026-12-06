@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { plansApi } from "@/api/plans.api";
 import { casesApi } from "@/api/cases.api";
 import { extractErrorMessage } from "@/lib/apiClient";
@@ -133,17 +133,18 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
     <form className={isModal ? "space-y-4" : "max-w-4xl"} onSubmit={(e) => handleSubmit(e, false)} onInput={() => setDirty(true)}>
       {!isModal && (
         <>
-          <Button type="button" variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => (!dirty || window.confirm("Discard your unsaved changes to this plan?")) && navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Button>
-          <PageHeader title={`Edit plan v${existing?.version ?? ""}`} description="Define goals and the activities that will be used to reach them." />
+          <PageHeader
+            back={{ label: "Back", onClick: () => (!dirty || window.confirm("Discard your unsaved changes to this plan?")) && navigate(-1) }}
+            title={`Edit plan v${existing?.version ?? ""}`}
+            description="Define goals and the activities that will be used to reach them"
+          />
         </>
       )}
 
       <Card className="mb-4">
         <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="case-picker">Case *</Label>
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={caseId}
               label={isEdit ? existing?.case?.caseNumber : caseRecord ? `${caseRecord.caseNumber} · ${caseRecord.patient?.name}` : ""}
@@ -168,10 +169,10 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
         {goals.map((goal, gi) => (
           <Card key={gi}>
             <CardHeader className="flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base">Goal {gi + 1}</CardTitle>
+              <CardTitle className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded bg-muted font-mono text-[11px] font-normal text-muted-foreground">G{gi + 1}</span> Goal {gi + 1}</CardTitle>
               {goals.length > 1 && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setGoals((gs) => gs.filter((_, i) => i !== gi))}>
-                  <Trash2 className="h-4 w-4 text-destructive" /> Remove goal
+                <Button type="button" variant="dangerGhost" size="sm" onClick={() => setGoals((gs) => gs.filter((_, i) => i !== gi))}>
+                  <Trash2 className="h-4 w-4" /> Remove goal
                 </Button>
               )}
             </CardHeader>
@@ -192,12 +193,12 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`goal-${gi}-description`}>Goal description *</Label>
+                <Label htmlFor={`goal-${gi}-description`}>Goal description <span className="text-destructive">*</span></Label>
                 <Textarea id={`goal-${gi}-description`} required minLength={3} rows={2} value={goal.description} onChange={(e) => updateGoal(gi, { description: e.target.value })} placeholder="What should the patient be able to do?" />
               </div>
 
               <div className="grid gap-4 rounded-xl border border-border p-3 sm:grid-cols-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:col-span-4">How progress is measured (optional)</p>
+                <p className="text-xs font-medium text-muted-foreground sm:col-span-4">How progress is measured (optional)</p>
                 <div className="space-y-1.5">
                   <Label htmlFor={`baseline-${gi}`}>Baseline %</Label>
                   <Input id={`baseline-${gi}`} type="number" min={0} max={100} placeholder="e.g. 30" value={goal.baselinePercent} onChange={(e) => updateGoal(gi, { baselinePercent: e.target.value })} />
@@ -222,16 +223,16 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Activities</p>
+              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3">
+                <p className="text-xs font-medium text-muted-foreground">Activities</p>
                 {goal.activities.map((a, ai) => (
                   <div key={ai} className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-6">
                     <Input required minLength={2} className="sm:col-span-3" placeholder="Activity title *" value={a.title} onChange={(e) => updateActivity(gi, ai, { title: e.target.value })} />
                     <Input className="sm:col-span-2" placeholder="Frequency (e.g. 3x/week)" value={a.frequency} onChange={(e) => updateActivity(gi, ai, { frequency: e.target.value })} />
                     <div className="flex justify-end">
                       {goal.activities.length > 1 && (
-                        <Button type="button" variant="ghost" size="icon" aria-label="Remove activity" onClick={() => updateGoal(gi, { activities: goal.activities.filter((_, j) => j !== ai) })}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                        <Button type="button" variant="dangerGhost" size="icon" aria-label="Remove activity" onClick={() => updateGoal(gi, { activities: goal.activities.filter((_, j) => j !== ai) })}>
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
                     </div>
@@ -264,7 +265,7 @@ export default function PlanEditor({ open, onOpenChange, initialCaseId }) {
   if (isModal) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>New therapy plan</DialogTitle>
             <DialogDescription>Define goals and the activities that will be used to reach them.</DialogDescription>

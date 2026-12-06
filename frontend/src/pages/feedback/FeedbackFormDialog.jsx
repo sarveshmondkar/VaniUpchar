@@ -71,7 +71,7 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="case-picker">Case *</Label>
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={selectedCase.id}
               label={selectedCase.label}
@@ -93,7 +93,7 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
           </div>
           {source ? (
             <div className="space-y-1.5">
-              <Label htmlFor="feedback-entity">{titleCase(entityType)} *</Label>
+              <Label htmlFor="feedback-entity">{titleCase(entityType)} <span className="text-destructive">*</span></Label>
               <Select value={entityId || undefined} onValueChange={setEntityId}>
                 <SelectTrigger id="feedback-entity"><SelectValue placeholder={selectedCase.id ? `Select ${entityType.toLowerCase()}` : "Select a case first"} /></SelectTrigger>
                 <SelectContent>
@@ -103,7 +103,7 @@ export default function FeedbackFormDialog({ open, onOpenChange, caseId, caseLab
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <Label htmlFor="comment">Feedback *</Label>
+            <Label htmlFor="comment">Feedback <span className="text-destructive">*</span></Label>
             <Textarea id="comment" required minLength={2} rows={5} value={comment} onChange={(e) => setComment(e.target.value)} />
           </div>
           <DialogFooter>

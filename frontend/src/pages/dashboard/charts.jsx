@@ -20,22 +20,22 @@ export function Donut({ segments, centerValue, centerLabel, onSelect }) {
           ? segments.map((s) => {
               const len = (s.value / total) * C;
               const el = s.value ? (
-                <circle key={s.label} cx="50" cy="50" r={R} fill="none" className={cn(s.stroke, "transition-all")} strokeWidth="12" strokeDasharray={`${Math.max(len - 1.5, 0.5)} ${C}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)" />
+                <circle key={s.label} cx="50" cy="50" r={R} fill="none" className={s.stroke} strokeWidth="12" strokeDasharray={`${Math.max(len - 1.5, 0.5)} ${C}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)" />
               ) : null;
               offset += len;
               return el;
             })
           : null}
-        <text x="50" y="52" textAnchor="middle" className="fill-foreground text-[20px] font-extrabold">{centerValue ?? total}</text>
-        <text x="50" y="64" textAnchor="middle" className="fill-muted-foreground text-[8px] uppercase tracking-wider">{centerLabel}</text>
+        <text x="50" y="52" textAnchor="middle" className="fill-foreground text-[20px] font-semibold tabular-nums">{centerValue ?? total}</text>
+        <text x="50" y="64" textAnchor="middle" className="fill-muted-foreground text-[9px]">{centerLabel}</text>
       </svg>
       <ul className="w-full space-y-1.5 text-sm">
         {segments.map((s) => (
           <li key={s.label}>
-            <button type="button" disabled={!onSelect} onClick={() => onSelect?.(s.key)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-0.5 text-left hover:bg-secondary disabled:hover:bg-transparent">
-              <span className={cn("h-2.5 w-2.5 rounded-full", s.dot)} aria-hidden="true" />
-              <span className="flex-1">{s.label}</span>
-              <span className="font-semibold tabular-nums">{s.value}</span>
+            <button type="button" disabled={!onSelect} onClick={() => onSelect?.(s.key)} className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:bg-transparent">
+              <span className={cn("h-2 w-2 rounded-full", s.dot)} aria-hidden="true" />
+              <span className="flex-1 text-muted-foreground">{s.label}</span>
+              <span className="font-medium tabular-nums">{s.value}</span>
             </button>
           </li>
         ))}
@@ -47,7 +47,7 @@ export function Donut({ segments, centerValue, centerLabel, onSelect }) {
 const OUTCOMES = [
   { key: "COMPLETED", label: "Completed", fill: "fill-primary", dot: "bg-primary" },
   { key: "MISSED", label: "Missed", fill: "fill-accent", dot: "bg-accent" },
-  { key: "CANCELLED", label: "Cancelled", fill: "fill-muted-foreground/40", dot: "bg-muted-foreground/40" },
+  { key: "CANCELLED", label: "Cancelled", fill: "fill-muted-foreground/30", dot: "bg-muted-foreground/30" },
 ];
 
 // Stacked weekly columns of session outcomes, plus the attendance rate.
@@ -80,7 +80,7 @@ export function WeeklySessions({ weeks }) {
         {[0, 1, 2, 3, 4].map((i) => (
           <g key={i}>
             <line x1={pad.left} x2={W} y1={y(i * step)} y2={y(i * step)} className="stroke-border" strokeDasharray={i ? "3 4" : undefined} />
-            <text x={pad.left - 6} y={y(i * step) + 3} textAnchor="end" className="fill-muted-foreground text-[10px]">{i * step}</text>
+            <text x={pad.left - 6} y={y(i * step) + 3} textAnchor="end" className="fill-muted-foreground font-mono text-[10px]">{i * step}</text>
           </g>
         ))}
         {weeks.map((w, i) => {
@@ -98,8 +98,8 @@ export function WeeklySessions({ weeks }) {
                 base += v;
                 return rect;
               })}
-              <text x={x + bw / 2} y={H - 8} textAnchor="middle" className={cn("text-[10px]", isNow ? "fill-primary font-semibold" : "fill-muted-foreground")}>
-                {isNow ? "This wk" : shortDate(w.weekStart, { day: "numeric", month: "short" })}
+              <text x={x + bw / 2} y={H - 8} textAnchor="middle" className={cn("text-[10px]", isNow ? "fill-foreground font-medium" : "fill-muted-foreground")}>
+                {isNow ? "This week" : shortDate(w.weekStart, { day: "numeric", month: "short" })}
               </text>
             </g>
           );
@@ -118,14 +118,14 @@ export function BarList({ rows, max, format = (v) => v, barClass = "bg-primary",
       {rows.map((r) => (
         <li key={r.id ?? r.label}>
           <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-            <span className="truncate font-medium">
+            <span className="truncate">
               {r.label}
               {r.sub ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{r.sub}</span> : null}
             </span>
-            <span className="font-semibold tabular-nums">{r.value == null ? "—" : format(r.value)}</span>
+            <span className="font-medium tabular-nums">{r.value == null ? "—" : format(r.value)}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-            <div className={cn("h-full rounded-full transition-all duration-500", barClass)} style={{ width: `${((r.value ?? 0) / top) * 100}%` }} />
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div className={cn("h-full rounded-full", barClass)} style={{ width: `${((r.value ?? 0) / top) * 100}%` }} />
           </div>
         </li>
       ))}
@@ -142,12 +142,12 @@ export function Columns({ items, label }) {
       <div className="flex h-36 items-end gap-2" role="img" aria-label={`${label}: ${items.map((i) => `${i.label} ${i.value}`).join(", ")}`}>
         {items.map((i, idx) => (
           <div key={i.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-xs font-semibold tabular-nums">{i.value || ""}</span>
+            <span className="text-xs font-medium tabular-nums">{i.value || ""}</span>
             <div
-              className={cn("w-full max-w-10 rounded-t-md transition-all duration-500", idx === items.length - 1 ? "bg-accent" : "bg-primary/70")}
+              className={cn("w-full max-w-10 rounded-t", idx === items.length - 1 ? "bg-primary" : "bg-muted-foreground/25")}
               style={{ height: `${Math.max((i.value / max) * 100, i.value ? 6 : 2)}%` }}
             />
-            <span className="text-[11px] text-muted-foreground">{i.label}</span>
+            <span className="text-xs text-muted-foreground">{i.label}</span>
           </div>
         ))}
       </div>
@@ -164,8 +164,8 @@ export function ScoreRing({ score, label }) {
   return (
     <svg viewBox="0 0 100 100" className="h-32 w-32 shrink-0" role="img" aria-label={score ? `${label} ${score.toFixed(2)} out of 5` : `No ${label.toLowerCase()} yet`}>
       <circle cx="50" cy="50" r={R} fill="none" className="stroke-secondary" strokeWidth="10" />
-      <circle cx="50" cy="50" r={R} fill="none" className="stroke-success transition-all duration-700" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${pct * C} ${C}`} transform="rotate(-90 50 50)" />
-      <text x="50" y="52" textAnchor="middle" className="fill-foreground text-[22px] font-extrabold">{score ? score.toFixed(1) : "—"}</text>
+      <circle cx="50" cy="50" r={R} fill="none" className="stroke-primary" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${pct * C} ${C}`} transform="rotate(-90 50 50)" />
+      <text x="50" y="52" textAnchor="middle" className="fill-foreground text-[22px] font-semibold tabular-nums">{score ? score.toFixed(1) : "—"}</text>
       <text x="50" y="66" textAnchor="middle" className="fill-muted-foreground text-[9px]">out of 5</text>
     </svg>
   );
@@ -174,7 +174,7 @@ export function ScoreRing({ score, label }) {
 function Stat({ value, label }) {
   return (
     <div>
-      <p className="text-2xl font-extrabold leading-none tabular-nums">{value}</p>
+      <p className="text-2xl font-semibold leading-none tabular-nums">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   );
@@ -185,7 +185,7 @@ function Legend({ items }) {
     <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground">
       {items.map((i) => (
         <li key={i.key} className="flex items-center gap-1.5">
-          <span className={cn("h-2.5 w-2.5 rounded-sm", i.dot)} aria-hidden="true" />
+          <span className={cn("h-2 w-2 rounded-sm", i.dot)} aria-hidden="true" />
           {i.label}
         </li>
       ))}

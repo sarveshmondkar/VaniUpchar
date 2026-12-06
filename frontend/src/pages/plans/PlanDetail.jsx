@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Gavel, Pencil, Send, Target } from "lucide-react";
+import { Gavel, Pencil, Send } from "lucide-react";
 import { plansApi } from "@/api/plans.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { usePermission } from "@/hooks/usePermission";
@@ -50,7 +50,7 @@ export default function PlanDetail() {
   });
 
   if (isLoading) return <Loader />;
-  if (isError || !plan) return <EmptyState title="Plan not found" description="You may not have access to it." />;
+  if (isError || !plan) return <EmptyState title="Plan not found" description="You may not have access to it" />;
 
   const isCaseTherapist = user?.id === plan.case?.therapistId;
   const canReview = isAdmin || (isSupervisor && user?.id === plan.case?.supervisorId);
@@ -58,15 +58,19 @@ export default function PlanDetail() {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate(-1)}>
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Button>
       <PageHeader
+        back={{ onClick: () => navigate(-1), label: "Back" }}
         title={plan.title || `Therapy plan v${plan.version}`}
-        description={`${plan.case?.caseNumber} · ${plan.case?.patient?.name} · version ${plan.version}`}
+        meta={
+          <>
+            <Link to={`/cases/${plan.caseId}`} className="file-ref">{plan.case?.caseNumber}</Link>
+            <span>{plan.case?.patient?.name}</span>
+            <span className="font-mono text-xs">v{plan.version}</span>
+            <StatusBadge value={plan.status} colorMap={PLAN_STATUS_COLORS} />
+          </>
+        }
         actions={
           <>
-            <StatusBadge value={plan.status} colorMap={PLAN_STATUS_COLORS} />
             {isCaseTherapist && editable && (
               <>
                 <Button variant="outline" onClick={() => navigate(`/plans/${id}/edit`)}><Pencil className="h-4 w-4" /> Edit</Button>
@@ -81,9 +85,9 @@ export default function PlanDetail() {
       />
 
       {plan.supervisorRemarks ? (
-        <Card className="mb-4 border-warning/40 bg-warning/10">
+        <Card className="mb-4 border-warning/30 bg-warning/5 shadow-none">
           <CardContent className="p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-warning-foreground">Supervisor remarks · {plan.reviewedBy?.name}</p>
+            <p className="text-sm font-medium text-warning">Supervisor remarks · {plan.reviewedBy?.name}</p>
             <div className="mt-1"><RichText>{plan.supervisorRemarks}</RichText></div>
           </CardContent>
         </Card>
@@ -103,7 +107,7 @@ export default function PlanDetail() {
             <Card key={goal.id}>
               <CardHeader className="flex-row items-start justify-between space-y-0">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Target className="h-4 w-4" /></div>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted font-mono text-xs text-muted-foreground">G{i + 1}</div>
                   <div>
                     <CardTitle className="text-base">Goal {i + 1}</CardTitle>
                     <p className="mt-1 text-sm text-foreground">{goal.description}</p>
@@ -111,23 +115,25 @@ export default function PlanDetail() {
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <Badge variant="secondary">{titleCase(goal.goalType)}</Badge>
-                  {goal.targetDate ? <span className="text-xs text-muted-foreground">Target {formatDate(goal.targetDate)}</span> : null}
+                  {goal.targetDate ? <span className="text-xs tabular-nums text-muted-foreground">By {formatDate(goal.targetDate)}</span> : null}
                 </div>
               </CardHeader>
               <CardContent>
                 {goal.baselinePercent != null || goal.targetPercent != null || goal.measurementMethod ? (
-                  <div className="mb-3 rounded-lg border border-border px-3 py-2 text-sm">
-                    <span className="font-medium">
-                      {goal.baselinePercent ?? "—"}% → {goal.targetPercent ?? "—"}%
+                  <div className="mb-4 rounded-lg border border-border px-3 py-2.5 text-sm">
+                    <span className="tabular-nums">
+                      <span className="text-muted-foreground">Baseline</span> <span className="font-medium">{goal.baselinePercent ?? "—"}%</span>
+                      <span className="mx-2 text-muted-foreground">→</span>
+                      <span className="text-muted-foreground">Target</span> <span className="font-medium text-primary">{goal.targetPercent ?? "—"}%</span>
                     </span>
                     {goal.cueLevel ? <span className="text-muted-foreground"> · {titleCase(goal.cueLevel)} cues</span> : null}
                     {goal.measurementMethod ? <p className="mt-0.5 text-xs text-muted-foreground">{goal.measurementMethod}</p> : null}
                   </div>
                 ) : null}
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Activities</p>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Activities</p>
                 <ul className="space-y-2">
                   {goal.activities.map((a) => (
-                    <li key={a.id} className="rounded-lg border border-border bg-secondary/30 px-3 py-2">
+                    <li key={a.id} className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-medium">{a.title}</span>
                         {a.frequency ? <Badge variant="outline">{a.frequency}</Badge> : null}
@@ -145,7 +151,7 @@ export default function PlanDetail() {
           <CardHeader><CardTitle>Details</CardTitle></CardHeader>
           <CardContent>
             <DetailGrid className="sm:grid-cols-1 lg:grid-cols-1">
-              <Detail label="Case"><Link to={`/cases/${plan.caseId}`} className="font-mono text-primary hover:underline">{plan.case?.caseNumber}</Link></Detail>
+              <Detail label="Case"><Link to={`/cases/${plan.caseId}`} className="file-ref">{plan.case?.caseNumber}</Link></Detail>
               <Detail label="Written by">{plan.createdBy?.name}</Detail>
               <Detail label="Created">{formatDateTime(plan.createdAt)}</Detail>
               <Detail label="Submitted">{formatDateTime(plan.submittedAt)}</Detail>

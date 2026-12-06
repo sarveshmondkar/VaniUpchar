@@ -96,7 +96,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? `Edit progress report #${report.reportNumber}` : "New progress report"}</DialogTitle>
           <DialogDescription>
@@ -105,7 +105,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="case-picker">Case *</Label>
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={form.caseId}
               label={caseName}
@@ -119,7 +119,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
             />
           </div>
           {canUseTemplates && templates.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-secondary/40 p-3">
+            <div className="space-y-1.5 rounded-lg border border-dashed border-border bg-muted/50 p-3">
               <Label className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" /> Start from a template</Label>
               <Select value={templateId || undefined} onValueChange={(id) => applyTemplate(id)} disabled={applyMutation.isPending}>
                 <SelectTrigger><SelectValue placeholder="Choose a template (optional)" /></SelectTrigger>
@@ -131,7 +131,7 @@ export default function ReportFormDialog({ open, onOpenChange, report, caseId, c
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="summary">Progress summary *</Label>
+            <Label htmlFor="summary">Progress summary <span className="text-destructive">*</span></Label>
             <Textarea id="summary" required minLength={10} rows={5} value={form.summary} onChange={(e) => update("summary", e.target.value)} placeholder="Overall progress, patient response, challenges…" />
           </div>
           <div className="space-y-1.5">

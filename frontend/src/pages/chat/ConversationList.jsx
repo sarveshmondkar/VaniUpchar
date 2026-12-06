@@ -12,7 +12,7 @@ import { listTime } from "@/lib/chat";
 function UnreadBadge({ count }) {
   if (!count) return null;
   return (
-    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+    <span className="ml-auto shrink-0 rounded bg-accent px-1.5 font-mono text-[11px] font-medium leading-4 text-accent-foreground">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -21,8 +21,10 @@ function UnreadBadge({ count }) {
 function Row({ active, onClick, children }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={cn("flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-secondary/60", active && "bg-primary/10")}
+      aria-current={active ? "true" : undefined}
+      className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none", active && "bg-secondary")}
     >
       {children}
     </button>
@@ -56,9 +58,9 @@ export default function ConversationList({ tab, onTabChange, search, onSearch, c
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 border-b border-border p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-primary">Messages</h3>
+          <h1 className="text-base font-semibold">Messages</h1>
           {alertPermission === "default" ? (
-            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={requestDesktopAlerts} title="Get a desktop alert when a message arrives while this tab is in the background">
+            <Button variant="ghost" size="sm" className="h-7 gap-1 text-muted-foreground" onClick={requestDesktopAlerts} title="Get a desktop alert when a message arrives while this tab is in the background">
               <Bell className="h-3.5 w-3.5" /> Enable alerts
             </Button>
           ) : null}
@@ -69,7 +71,7 @@ export default function ConversationList({ tab, onTabChange, search, onSearch, c
             <TabsTrigger value="all">All</TabsTrigger>
           </TabsList>
         </Tabs>
-        <SearchInput value={search} onChange={onSearch} placeholder="Search people…" className="sm:w-full" />
+        <SearchInput value={search} onChange={onSearch} placeholder="Search people" className="sm:w-full" />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
@@ -86,7 +88,7 @@ export default function ConversationList({ tab, onTabChange, search, onSearch, c
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-medium text-foreground">{p.name}</p>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">{listTime(c.lastMessageAt)}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{listTime(c.lastMessageAt)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <p className={cn("truncate text-xs", isTyping ? "font-medium text-primary" : c.unreadCount ? "font-medium text-foreground" : "text-muted-foreground")}>
@@ -108,9 +110,9 @@ export default function ConversationList({ tab, onTabChange, search, onSearch, c
           )
         ) : everyone.length ? (
           <>
-            {onlineUsers.length ? <p className="bg-secondary/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Online · {onlineUsers.length}</p> : null}
+            {onlineUsers.length ? <p className="px-4 pb-1 pt-3 text-xs text-muted-foreground">Online · {onlineUsers.length}</p> : null}
             {onlineUsers.map(userRow)}
-            {offlineUsers.length ? <p className="bg-secondary/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Offline · {offlineUsers.length}</p> : null}
+            {offlineUsers.length ? <p className="px-4 pb-1 pt-3 text-xs text-muted-foreground">Offline · {offlineUsers.length}</p> : null}
             {offlineUsers.map(userRow)}
           </>
         ) : (

@@ -75,9 +75,9 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
           <DialogTitle>{isEdit ? "Reschedule appointment" : "Book appointment"}</DialogTitle>
           <DialogDescription>The visit is booked with the case's therapist, who gets a reminder 24 hours before.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="case-picker">Case *</Label>
+        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={caseId}
               label={caseName}
@@ -90,7 +90,7 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="scheduledAt">Date and time *</Label>
+            <Label htmlFor="scheduledAt">Date and time <span className="text-destructive">*</span></Label>
             <Input id="scheduledAt" type="datetime-local" required min={toLocalInput(new Date())} value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
           </div>
           <div className="space-y-1.5">
@@ -98,17 +98,17 @@ export default function AppointmentFormDialog({ open, onOpenChange, appointment,
             <Input id="duration" type="number" min={10} max={240} required value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
           </div>
           {!isEdit && (
-            <div className="col-span-2 space-y-1.5">
+            <div className="sm:col-span-2 space-y-1.5">
               <Label htmlFor="repeatWeeks">Visits (weekly, same time)</Label>
               <Input id="repeatWeeks" type="number" min={1} max={26} required value={repeatWeeks} onChange={(e) => setRepeatWeeks(e.target.value)} />
               <p className="text-xs text-muted-foreground">1 = a single visit. More books the same slot every week; if any week clashes, nothing is booked.</p>
             </div>
           )}
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="apptNotes">Notes</Label>
             <Textarea id="apptNotes" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Room, teletherapy link, what to bring" />
           </div>
-          <DialogFooter className="col-span-2">
+          <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : isEdit ? "Save" : "Book"}</Button>
           </DialogFooter>

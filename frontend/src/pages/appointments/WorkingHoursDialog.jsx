@@ -60,7 +60,7 @@ export default function WorkingHoursDialog({ open, onOpenChange, therapist }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Working hours{therapist?.name ? ` — ${therapist.name}` : ""}</DialogTitle>
           <DialogDescription>Visits can only be booked inside these hours. Leave every day empty to allow any time. Existing bookings are kept.</DialogDescription>
@@ -84,8 +84,8 @@ export default function WorkingHoursDialog({ open, onOpenChange, therapist }) {
                         <Input type="time" required aria-label={`${label} start`} className="w-32" value={s.start} onChange={(e) => update(s.i, { start: e.target.value })} />
                         <span className="text-muted-foreground">–</span>
                         <Input type="time" required aria-label={`${label} end`} className="w-32" value={s.end} onChange={(e) => update(s.i, { end: e.target.value })} />
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label} slot`} onClick={() => setSlots((all) => all.filter((_, j) => j !== s.i))}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                        <Button type="button" variant="dangerGhost" size="icon" aria-label={`Remove ${label} slot`} onClick={() => setSlots((all) => all.filter((_, j) => j !== s.i))}>
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     ))

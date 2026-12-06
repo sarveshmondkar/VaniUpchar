@@ -21,7 +21,7 @@ function Attachment({ a, mine, onMediaLoad }) {
   }
   const isPdf = a.mimeType === "application/pdf";
   return (
-    <div className={cn("flex items-center gap-3 rounded-lg px-3 py-2", mine ? "bg-primary-foreground/15" : "bg-card")}>
+    <div className={cn("flex items-center gap-3 rounded-lg px-3 py-2", mine ? "bg-primary-foreground/15" : "bg-muted")}>
       <FileIcon name={a.fileName} />
       <a
         href={chatApi.attachmentUrl(a.id, !isPdf)}
@@ -33,7 +33,7 @@ function Attachment({ a, mine, onMediaLoad }) {
         <p className="truncate text-sm font-medium">{a.fileName}</p>
         <p className="text-[11px] opacity-70">{formatBytes(a.size)}</p>
       </a>
-      <a href={chatApi.attachmentUrl(a.id, true)} download={a.fileName} title="Download" className="rounded-md p-1.5 hover:bg-black/10">
+      <a href={chatApi.attachmentUrl(a.id, true)} download={a.fileName} title="Download" aria-label={`Download ${a.fileName}`} className="rounded-md p-1.5 hover:bg-black/10">
         <Download className="h-4 w-4" />
       </a>
     </div>
@@ -44,7 +44,7 @@ export default function MessageBubble({ message, mine, read, onDelete, onMediaLo
   if (message.deleted) {
     return (
       <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
-        <p className="rounded-2xl border border-dashed border-border px-3 py-1.5 text-xs italic text-muted-foreground">This message was deleted</p>
+        <p className="rounded-xl border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground">This message was deleted</p>
       </div>
     );
   }
@@ -52,18 +52,18 @@ export default function MessageBubble({ message, mine, read, onDelete, onMediaLo
   return (
     <div className={cn("group flex items-end gap-1", mine ? "justify-end" : "justify-start")}>
       {mine ? (
-        <button onClick={() => onDelete(message)} title="Delete message" className="mb-1 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus:opacity-100 group-hover:opacity-100">
+        <button type="button" onClick={() => onDelete(message)} aria-label="Delete message" title="Delete message" className="mb-1 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100">
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       ) : null}
-      <div className={cn("max-w-[80%] space-y-1.5 rounded-2xl px-3 py-2 text-sm shadow-sm", mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-secondary text-foreground")}>
+      <div className={cn("max-w-[80%] space-y-1.5 rounded-xl px-3 py-2 text-sm", mine ? "rounded-br bg-primary text-primary-foreground" : "rounded-bl border border-border bg-card text-foreground")}>
         {message.attachments.map((a) => (
           <Attachment key={a.id} a={a} mine={mine} onMediaLoad={onMediaLoad} />
         ))}
         {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
-        <div className={cn("flex items-center justify-end gap-1 text-[10px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+        <div className={cn("flex items-center justify-end gap-1 text-[11px] tabular-nums", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
           {formatTime(message.createdAt)}
-          {mine ? read ? <CheckCheck className="h-3.5 w-3.5 text-[#F65B32]" /> : <Check className="h-3.5 w-3.5" /> : null}
+          {mine ? read ? <CheckCheck className="h-3.5 w-3.5" aria-label="Read" /> : <Check className="h-3.5 w-3.5" aria-label="Sent" /> : null}
         </div>
       </div>
     </div>

@@ -67,50 +67,62 @@ export const RATING_CRITERIA = [
   { key: "professionalismScore", label: "Professionalism", hint: "Punctuality, receptiveness to feedback" },
 ];
 
+// Status tones. StatusBadge draws a neutral label with a small dot in the tone's colour,
+// so status reads at a glance without a wall of coloured pills.
+const TONE = {
+  neutral: "bg-muted-foreground/50",
+  info: "bg-info",
+  active: "bg-primary",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+};
+
 export const CASE_STATUS_COLORS = {
-  REGISTERED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  ALLOCATED: "bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30",
-  ACTIVE: "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30",
-  IMPROVED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-  DISCONTINUED: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
+  REGISTERED: TONE.neutral,
+  ALLOCATED: TONE.info,
+  ACTIVE: TONE.active,
+  IMPROVED: TONE.success,
+  DISCONTINUED: TONE.danger,
 };
 
 export const PLAN_STATUS_COLORS = {
-  DRAFT: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  SUBMITTED: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
-  APPROVED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-  CHANGES_REQUESTED: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+  DRAFT: TONE.neutral,
+  SUBMITTED: TONE.info,
+  APPROVED: TONE.success,
+  CHANGES_REQUESTED: TONE.warning,
 };
 
 export const REPORT_STATUS_COLORS = {
-  DRAFT: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  SUBMITTED: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
-  APPROVED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-  RETURNED: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+  DRAFT: TONE.neutral,
+  SUBMITTED: TONE.info,
+  APPROVED: TONE.success,
+  RETURNED: TONE.warning,
 };
 
 export const APPOINTMENT_STATUS_COLORS = {
-  SCHEDULED: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
-  COMPLETED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-  CANCELLED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  MISSED: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
+  SCHEDULED: TONE.info,
+  COMPLETED: TONE.success,
+  CANCELLED: TONE.neutral,
+  MISSED: TONE.danger,
 };
 
 export const SESSION_STATUS_COLORS = {
-  COMPLETED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-  CANCELLED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  MISSED: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
+  COMPLETED: TONE.success,
+  CANCELLED: TONE.neutral,
+  MISSED: TONE.danger,
 };
 
 export const PRIORITY_COLORS = {
-  LOW: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
-  MEDIUM: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
-  HIGH: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30",
+  LOW: TONE.neutral,
+  MEDIUM: TONE.info,
+  HIGH: TONE.warning,
 };
 
+// Roles are not a status: they share one neutral tone.
 export const ROLE_COLORS = {
-  ADMIN: "bg-primary/10 text-primary border-primary/20",
-  COORDINATOR: "bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30",
-  SUPERVISOR: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30",
-  THERAPIST: "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30",
+  ADMIN: TONE.active,
+  COORDINATOR: TONE.neutral,
+  SUPERVISOR: TONE.neutral,
+  THERAPIST: TONE.neutral,
 };

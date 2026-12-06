@@ -13,7 +13,7 @@ import StatusBadge from "@/components/common/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import UserPicker from "@/components/common/UserPicker";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,7 +46,7 @@ function readView() {
 // "Arrived 10:02" once the front desk has checked the patient in.
 function ArrivedBadge({ appointment: a }) {
   if (!a.arrivedAt || a.status !== "SCHEDULED") return null;
-  return <Badge variant="outline" className="border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Arrived {fmtTime(a.arrivedAt)}</Badge>;
+  return <Badge variant="success" className="tabular-nums">Arrived {fmtTime(a.arrivedAt)}</Badge>;
 }
 
 function AppointmentActions({ appointment: a, onLog, onMissed, onReschedule, onCancel, onArrived, missedPending, arrivedPending }) {
@@ -153,7 +153,7 @@ export default function AppointmentsPage() {
     <div>
       <PageHeader
         title="Appointments"
-        description="Booked therapy visits. Shaded hours are the therapist's working hours; click free time on the grid to book it."
+        description="Shaded hours are the therapist's working hours. Click free time on the grid to book it."
         actions={
           <div className="flex flex-wrap gap-2">
             {canSetHours && <Button variant="outline" onClick={() => setHoursOpen(true)}><Clock className="h-4 w-4" /> Working hours</Button>}
@@ -166,7 +166,7 @@ export default function AppointmentsPage() {
         <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => setWeekStart(new Date(weekStart.getTime() - 7 * DAY))}><ChevronLeft className="h-4 w-4" /></Button>
         <Button variant="outline" size="icon" aria-label="Next week" onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * DAY))}><ChevronRight className="h-4 w-4" /></Button>
         <Button variant="ghost" size="sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>This week</Button>
-        <span className="text-sm font-medium">
+        <span className="ml-1 text-sm font-medium tabular-nums">
           {weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – {new Date(weekEnd.getTime() - DAY).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -175,9 +175,9 @@ export default function AppointmentsPage() {
               <UserPicker value={therapist?.id || ""} label={therapist?.name || ""} roleCode="THERAPIST" placeholder="All therapists" allowClear onSelect={(u) => setTherapist(u ? { id: u.id, name: u.name } : null)} />
             </div>
           )}
-          <div className="flex rounded-md border border-border" role="group" aria-label="View">
-            <Button variant={view === "grid" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid className="h-4 w-4" /> Grid</Button>
-            <Button variant={view === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "list"} onClick={() => setView("list")}><List className="h-4 w-4" /> List</Button>
+          <div className="flex h-9 items-center gap-0.5 rounded-md border border-input bg-card p-0.5" role="group" aria-label="View">
+            <Button variant={view === "grid" ? "secondary" : "ghost"} size="sm" className="h-7" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid className="h-4 w-4" /> Grid</Button>
+            <Button variant={view === "list" ? "secondary" : "ghost"} size="sm" className="h-7" aria-pressed={view === "list"} onClick={() => setView("list")}><List className="h-4 w-4" /> List</Button>
           </div>
         </div>
       </div>
@@ -194,27 +194,27 @@ export default function AppointmentsPage() {
           onOpen={setSelected}
         />
       ) : !appointments.length ? (
-        <EmptyState icon={CalendarDays} title="No appointments this week" description="Booked visits for your cases appear here." />
+        <EmptyState icon={CalendarDays} title="No appointments this week" description="Booked visits for your cases appear here" />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {days.map((day) => {
             const items = appointments.filter((a) => new Date(a.scheduledAt).toDateString() === day.toDateString());
             if (!items.length) return null;
             return (
               <section key={day.toISOString()}>
-                <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{fmtDay(day)}</h2>
-                <div className="space-y-2">
+                <h2 className="mb-2 text-sm font-medium text-muted-foreground">{fmtDay(day)}</h2>
+                <Card className="divide-y divide-border overflow-hidden">
                   {items.map((a) => (
-                    <Card key={a.id}>
-                      <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+                    <div key={a.id}>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                         <div className="w-28 shrink-0">
-                          <p className="font-semibold tabular-nums">{fmtTime(a.scheduledAt)}</p>
+                          <p className="font-medium tabular-nums">{fmtTime(a.scheduledAt)}</p>
                           <p className="text-xs text-muted-foreground">{a.durationMinutes} min{a.seriesId ? " · weekly" : ""}</p>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium">
+                          <p className="flex flex-wrap items-center gap-2 font-medium">
                             {a.case.patient.name}{" "}
-                            <Link to={`/cases/${a.caseId}`} className="font-mono text-xs text-primary hover:underline">{a.case.caseNumber}</Link>
+                            <Link to={`/cases/${a.caseId}`} className="file-ref">{a.case.caseNumber}</Link>
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {a.therapist?.name}
@@ -225,10 +225,10 @@ export default function AppointmentsPage() {
                         <StatusBadge value={a.status} colorMap={APPOINTMENT_STATUS_COLORS} />
                         <ArrivedBadge appointment={a} />
                         <AppointmentActions appointment={a} {...actionHandlers} />
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   ))}
-                </div>
+                </Card>
               </section>
             );
           })}
@@ -245,9 +245,9 @@ export default function AppointmentsPage() {
                   {fmtDay(selected.scheduledAt)}, {fmtTime(selected.scheduledAt)} · {selected.durationMinutes} min{selected.seriesId ? " · weekly series" : ""}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-1 text-sm">
-                <p>
-                  <Link to={`/cases/${selected.caseId}`} className="font-mono text-primary hover:underline">{selected.case.caseNumber}</Link> · {selected.therapist?.name}
+              <div className="space-y-3 text-sm">
+                <p className="flex flex-wrap items-center gap-2">
+                  <Link to={`/cases/${selected.caseId}`} className="file-ref">{selected.case.caseNumber}</Link> · {selected.therapist?.name}
                 </p>
                 {selected.notes ? <p className="text-muted-foreground">{selected.notes}</p> : null}
                 {selected.cancelReason ? <p className="text-muted-foreground">Cancelled: {selected.cancelReason}</p> : null}
@@ -287,7 +287,7 @@ export default function AppointmentsPage() {
             className="space-y-3"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="cancelReason">Reason *</Label>
+              <Label htmlFor="cancelReason">Reason <span className="text-destructive">*</span></Label>
               <Textarea id="cancelReason" required minLength={3} maxLength={300} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             {cancelling?.seriesId && (
