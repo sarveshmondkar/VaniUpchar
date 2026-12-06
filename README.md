@@ -114,13 +114,13 @@ CI runs them against Postgres 16 and builds the frontend on every push and pull 
 
 - a Postgres database;
 - the API, a Docker service that applies migrations on start and, with `SEED_DEMO=true`, loads the demo institute;
-- the web app, nginx proxying to the API over Render's private network.
+- the web app, nginx proxying to the API's public URL (free services have no private network).
 
 After the first deploy:
 
 1. Set `DEMO_SEED_PASSWORD` on the API.
 2. Fill in the `S3_*` values, for example a Cloudflare R2 bucket. Render's disk is wiped on every deploy, so uploads need a bucket.
-3. If the web service's URL isn't `https://vaniupchar-web.onrender.com`, set `CORS_ORIGIN` and `APP_URL` to it.
+3. If the web service's URL isn't `https://vaniupchar-web.onrender.com`, set `CORS_ORIGIN` and `APP_URL` on the API to it; if the API's URL isn't `https://vaniupchar-api.onrender.com`, set `API_UPSTREAM` on the web app to it.
 4. For email (sign-up confirmation for new institutes, "forgot password" links and visit reminders to therapists), set `RESEND_API_KEY` (from [Resend](https://resend.com/api-keys)) and `EMAIL_FROM` on a domain you have verified in Resend. Without a verified domain, Resend's test sender `onboarding@resend.dev` only delivers to your own Resend account's address. Leave the key empty to skip verification.
 
 Free Render services sleep when idle, so the first request after a while is slow.

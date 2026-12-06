@@ -23,9 +23,9 @@ services:
         generateValue: true
       - key: CORS_ORIGIN
         value: https://vaniupchar-web.onrender.com
-      # Render's load balancer + the web app's nginx.
+      # Hops in front of the API: its Render load balancer, the web app's nginx, the web app's load balancer.
       - key: TRUST_PROXY
-        value: "2"
+        value: "3"
       - key: AUTH_COOKIE_SECURE
         value: "true"
       - key: SWAGGER_ENABLED
@@ -57,6 +57,7 @@ services:
     rootDir: frontend
     plan: free
     envVars:
-      # nginx proxies /api and /socket.io here over Render's private network, so the browser sees one origin.
+      # nginx proxies /api and /socket.io to the API, so the browser sees one origin.
+      # The API's public URL: free Render services cannot use the private network.
       - key: API_UPSTREAM
-        fromService: { type: web, name: vaniupchar-api, property: hostport }
+        value: https://vaniupchar-api.onrender.com
