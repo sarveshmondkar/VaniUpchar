@@ -23,25 +23,25 @@ function FeedbackTable() {
   const { data, isLoading, isError } = useQuery({ queryKey: ["feedback", queryParams], queryFn: () => feedbackApi.list(queryParams) });
 
   const columns = [
-    { key: "createdAt", header: "Date", render: (row) => formatDate(row.createdAt) },
+    { key: "createdAt", className: "whitespace-nowrap tabular-nums", header: "Date", render: (row) => formatDate(row.createdAt) },
     {
       key: "case",
       header: "Case",
       render: (row) => (
-        <Link to={`/cases/${row.caseId}`} className="font-mono text-xs font-semibold text-primary hover:underline">{row.case?.caseNumber}</Link>
+        <Link to={`/cases/${row.caseId}`} className="file-ref">{row.case?.caseNumber}</Link>
       ),
     },
-    { key: "about", header: "About", render: (row) => <Badge variant="secondary">{titleCase(row.entityType)}</Badge> },
+    { key: "about", className: "hidden md:table-cell", header: "About", render: (row) => <Badge variant="secondary">{titleCase(row.entityType)}</Badge> },
     { key: "comment", header: "Feedback", render: (row) => <span className="line-clamp-2 max-w-md">{row.comment}</span> },
-    { key: "supervisor", header: "From", render: (row) => row.supervisor?.name },
-    { key: "therapist", header: "To", render: (row) => row.therapist?.name },
+    { key: "supervisor", className: "hidden lg:table-cell", header: "From", render: (row) => row.supervisor?.name },
+    { key: "therapist", className: "hidden lg:table-cell", header: "To", render: (row) => row.therapist?.name },
   ];
 
   return (
     <>
       <div className="mb-4">
         <Select value={filters.entityType} onValueChange={(v) => setFilter("entityType", v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All topics" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All topics" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All topics</SelectItem>
             {FEEDBACK_ENTITY_TYPES.map((t) => (<SelectItem key={t} value={t}>{titleCase(t)}</SelectItem>))}
@@ -54,7 +54,7 @@ function FeedbackTable() {
 }
 
 function ScoreCell({ value }) {
-  return <span className="font-medium">{value}</span>;
+  return <span className="tabular-nums">{value}</span>;
 }
 
 function RatingsTable() {
@@ -62,16 +62,16 @@ function RatingsTable() {
   const { data, isLoading, isError } = useQuery({ queryKey: ["ratings", queryParams], queryFn: () => ratingsApi.list(queryParams) });
 
   const columns = [
-    { key: "case", header: "Case", render: (row) => <Link to={`/cases/${row.caseId}`} className="font-mono text-xs font-semibold text-primary hover:underline">{row.case?.caseNumber}</Link> },
-    { key: "therapist", header: "Therapist", render: (row) => row.therapist?.name },
-    { key: "planning", header: "Planning", render: (row) => <ScoreCell value={row.planningScore} /> },
-    { key: "sessions", header: "Sessions", render: (row) => <ScoreCell value={row.sessionHandlingScore} /> },
-    { key: "docs", header: "Docs", render: (row) => <ScoreCell value={row.documentationScore} /> },
-    { key: "rapport", header: "Rapport", render: (row) => <ScoreCell value={row.patientRapportScore} /> },
-    { key: "prof", header: "Prof.", render: (row) => <ScoreCell value={row.professionalismScore} /> },
-    { key: "overall", header: "Overall", render: (row) => <Badge variant="accent">{formatScore(row.overallScore)} / 5</Badge> },
-    { key: "supervisor", header: "Rated by", render: (row) => row.supervisor?.name },
-    { key: "updatedAt", header: "Updated", render: (row) => formatDate(row.updatedAt) },
+    { key: "case", header: "Case", render: (row) => <Link to={`/cases/${row.caseId}`} className="file-ref">{row.case?.caseNumber}</Link> },
+    { key: "therapist", className: "hidden lg:table-cell", header: "Therapist", render: (row) => row.therapist?.name },
+    { key: "planning", className: "hidden md:table-cell", header: "Planning", render: (row) => <ScoreCell value={row.planningScore} /> },
+    { key: "sessions", className: "hidden md:table-cell", header: "Sessions", render: (row) => <ScoreCell value={row.sessionHandlingScore} /> },
+    { key: "docs", className: "hidden md:table-cell", header: "Docs", render: (row) => <ScoreCell value={row.documentationScore} /> },
+    { key: "rapport", className: "hidden md:table-cell", header: "Rapport", render: (row) => <ScoreCell value={row.patientRapportScore} /> },
+    { key: "prof", className: "hidden md:table-cell", header: "Prof.", render: (row) => <ScoreCell value={row.professionalismScore} /> },
+    { key: "overall", header: "Overall", render: (row) => <span className="whitespace-nowrap"><span className="font-semibold tabular-nums">{formatScore(row.overallScore)}</span><span className="text-muted-foreground"> / 5</span></span> },
+    { key: "supervisor", className: "hidden lg:table-cell", header: "Rated by", render: (row) => row.supervisor?.name },
+    { key: "updatedAt", className: "hidden lg:table-cell whitespace-nowrap tabular-nums", header: "Updated", render: (row) => formatDate(row.updatedAt) },
   ];
 
   return <DataTable columns={columns} rows={data?.data} isLoading={isLoading} isError={isError} pagination={data?.meta?.pagination} onPageChange={setPage} emptyTitle="No ratings yet" emptyDescription="Supervisors rate a therapist from the case page." />;
@@ -82,7 +82,7 @@ function MyRatingSummary({ userId }) {
   if (!data) return null;
   const a = data.averages || {};
   return (
-    <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard icon={Star} tone="success" label="Overall average" value={formatScore(a.overallScore)} sub={`${data.ratedCases} rated case${data.ratedCases === 1 ? "" : "s"}`} />
       <KpiCard label="Planning" value={formatScore(a.planningScore)} />
       <KpiCard label="Session handling" value={formatScore(a.sessionHandlingScore)} />
@@ -101,7 +101,7 @@ export default function FeedbackPage() {
     <div>
       <PageHeader
         title="Feedback & ratings"
-        description="Supervisor feedback and clinical ratings of therapists."
+        description="Supervisor feedback and clinical ratings of therapists"
         actions={
           canGive && (
             <>
@@ -113,7 +113,7 @@ export default function FeedbackPage() {
       />
       {isTherapist ? <MyRatingSummary userId={user.id} /> : null}
       <Tabs defaultValue="feedback">
-        <TabsList className="mb-4">
+        <TabsList>
           <TabsTrigger value="feedback">Feedback</TabsTrigger>
           <TabsTrigger value="ratings">Clinical ratings</TabsTrigger>
         </TabsList>

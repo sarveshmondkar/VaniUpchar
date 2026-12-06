@@ -36,7 +36,7 @@ export default function ChatPage() {
   const open = (id) => setParams({ c: id });
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] min-h-[480px] overflow-hidden rounded-xl border border-border bg-card shadow-card">
+    <div className="flex h-full min-h-[480px] overflow-hidden bg-card">
       <div className={cn("w-full shrink-0 border-r border-border md:w-80 lg:w-96", conversationId ? "hidden md:block" : "block")}>
         <ConversationList
           tab={tab}
@@ -57,7 +57,7 @@ export default function ChatPage() {
           <MessageThread key={conversationId} conversationId={conversationId} onBack={() => setParams({})} />
         ) : (
           <div className="flex flex-1 items-center justify-center p-6">
-            <EmptyState icon={MessagesSquare} title="Select a conversation" description="Pick someone from Recent or All to start chatting. You can send text, images, PDFs and other files." className="border-0 bg-transparent" />
+            <EmptyState icon={MessagesSquare} title="Select a conversation" description="Pick someone from Recent or All. You can send text, images, PDFs and other files." className="border-0 bg-transparent" />
           </div>
         )}
       </div>

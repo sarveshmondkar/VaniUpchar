@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ClipboardList, FileText, MessageSquareHeart, Mic2, Plus, Star, UserCog } from "lucide-react";
+import { CalendarDays, ClipboardList, FileText, MessageSquareHeart, Mic2, Plus, Repeat, Star, TrendingUp, UserCog, History } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { feedbackApi } from "@/api/feedback.api";
 import { ratingsApi } from "@/api/ratings.api";
@@ -32,7 +32,7 @@ import { useInstituteRules } from "@/hooks/useInstituteRules";
 import { formatDate, formatDateTime, formatScore, titleCase } from "@/lib/utils";
 
 function TabToolbar({ children }) {
-  return <div className="mb-3 flex flex-wrap justify-end gap-2">{children}</div>;
+  return <div className="mb-4 flex flex-wrap justify-end gap-2">{children}</div>;
 }
 
 // Initial assessment and re-assessments, newest first. The case's therapist records and corrects them.
@@ -60,7 +60,7 @@ export function AssessmentTab({ caseRecord, isCaseTherapist }) {
               <CardContent className="space-y-3 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold">{assessmentTitle(a)}</p>
+                    <p className="font-medium">{assessmentTitle(a)}</p>
                     <p className="text-xs text-muted-foreground">{a.assessedBy?.name}{a.assessedBy?.qualification ? ` · ${a.assessedBy.qualification}` : ""}</p>
                   </div>
                   {open && a.assessedBy?.id === user?.id ? (
@@ -106,7 +106,7 @@ export function AppointmentsTab({ caseRecord }) {
       ) : !data?.length ? (
         <EmptyState icon={CalendarDays} title="No visits in the next 60 days" description={open ? "Book the next visit for this case." : "This case is closed."} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -119,9 +119,9 @@ export function AppointmentsTab({ caseRecord }) {
             <TableBody>
               {data.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="font-medium">
+                  <TableCell className="whitespace-nowrap font-medium tabular-nums">
                     {formatDateTime(a.scheduledAt)}
-                    {a.seriesId ? <span className="ml-1 text-muted-foreground" title="Weekly series">↻</span> : null}
+                    {a.seriesId ? <Repeat className="ml-1.5 inline h-3.5 w-3.5 text-muted-foreground" aria-label="Weekly series" /> : null}
                   </TableCell>
                   <TableCell>{a.durationMinutes} min</TableCell>
                   <TableCell>{a.therapist?.name || "—"}</TableCell>
@@ -161,7 +161,7 @@ export function PlansTab({ caseRecord, isCaseTherapist }) {
 export function ProgressTab({ caseRecord }) {
   const { data: goals, isLoading } = useQuery({ queryKey: ["case-progress", caseRecord.id], queryFn: () => casesApi.progress(caseRecord.id) });
   if (isLoading) return <Loader />;
-  if (!goals?.length) return <EmptyState title="No approved plan yet" description="Goal progress appears once a therapy plan is approved and sessions record goal data." />;
+  if (!goals?.length) return <EmptyState icon={TrendingUp} title="No approved plan yet" description="Goal progress appears once a therapy plan is approved and sessions record goal data" />;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {goals.map((g, i) => (
@@ -169,7 +169,7 @@ export function ProgressTab({ caseRecord }) {
           <CardContent className="space-y-3 p-5">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm">
-                <span className="font-semibold">Goal {i + 1}:</span> {g.description}
+                <span className="mr-1 font-mono text-xs text-muted-foreground">G{i + 1}</span> {g.description}
               </p>
               {!g.isCurrentPlan && <Badge variant="outline">Plan v{g.planVersion}</Badge>}
             </div>
@@ -241,13 +241,16 @@ export function FeedbackTab({ caseRecord, canReview }) {
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Clinical rating · {rating.therapist?.name}</p>
+              <p className="text-xs font-medium text-muted-foreground">Clinical rating · {rating.therapist?.name}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Planning {rating.planningScore} · Sessions {rating.sessionHandlingScore} · Documentation {rating.documentationScore} · Rapport {rating.patientRapportScore} · Professionalism {rating.professionalismScore}
               </p>
               {rating.remarks ? <p className="mt-1 text-sm">{rating.remarks}</p> : null}
             </div>
-            <Badge variant="accent" className="text-base">{formatScore(rating.overallScore)} / 5</Badge>
+            <p className="text-right">
+              <span className="text-[28px] font-semibold leading-none tabular-nums">{formatScore(rating.overallScore)}</span>
+              <span className="ml-1 text-sm text-muted-foreground">/ 5</span>
+            </p>
           </CardContent>
         </Card>
       ) : null}
@@ -255,16 +258,16 @@ export function FeedbackTab({ caseRecord, canReview }) {
       {isLoading ? (
         <Loader />
       ) : !feedback?.data?.length ? (
-        <EmptyState icon={MessageSquareHeart} title="No feedback yet" description="Supervisor remarks on plans, reports and sessions appear here." className="py-10" />
+        <EmptyState icon={MessageSquareHeart} title="No feedback yet" description="Supervisor remarks on plans, reports and sessions appear here" className="py-10" />
       ) : (
         feedback.data.map((f) => (
           <Card key={f.id}>
             <CardContent className="p-4">
               <div className="mb-1 flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold">{f.supervisor?.name}</p>
+                <p className="text-sm font-medium">{f.supervisor?.name}</p>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{titleCase(f.entityType)}</Badge>
-                  <span className="text-xs text-muted-foreground">{formatDateTime(f.createdAt)}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{formatDateTime(f.createdAt)}</span>
                 </div>
               </div>
               <RichText>{f.comment}</RichText>
@@ -297,23 +300,23 @@ function timelineText(e) {
 export function TimelineTab({ caseId }) {
   const { data, isLoading } = useQuery({ queryKey: ["case", caseId, "timeline"], queryFn: () => casesApi.timeline(caseId) });
   if (isLoading) return <Loader />;
-  if (!data?.length) return <EmptyState title="Nothing here yet" description="Plans, sessions, reports and feedback appear in order as they happen." className="py-10" />;
+  if (!data?.length) return <EmptyState icon={History} title="Nothing here yet" description="Plans, sessions, reports and feedback appear in order as they happen" className="py-10" />;
 
   return (
-    <ol className="relative ml-3 space-y-5 border-l-2 border-border pl-6">
+    <ol className="relative ml-3.5 space-y-6 border-l border-border pl-7">
       {data.map((e) => {
         const Icon = TIMELINE_ICON[e.type] || ClipboardList;
         const t = timelineText(e);
         return (
           <li key={`${e.type}-${e.id}`} className="relative">
-            <span className="absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary/10 text-primary ring-2 ring-border">
+            <span className="absolute -left-[43px] flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
               <Icon className="h-3.5 w-3.5" />
             </span>
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-medium">
               {t.link ? <Link to={t.link} className="text-primary hover:underline">{t.title}</Link> : t.title}
             </p>
             <p className="line-clamp-2 text-sm text-muted-foreground">{t.sub}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(e.at)}</p>
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">{formatDate(e.at)}</p>
           </li>
         );
       })}
@@ -324,9 +327,10 @@ export function TimelineTab({ caseId }) {
 export function AllocationsTab({ caseId }) {
   const { data, isLoading } = useQuery({ queryKey: ["case", caseId, "allocations"], queryFn: () => casesApi.allocations(caseId) });
   if (isLoading) return <Loader />;
-  if (!data?.length) return <EmptyState icon={UserCog} title="Not allocated yet" description="Allocation history appears once a coordinator assigns the case." className="py-10" />;
+  if (!data?.length) return <EmptyState icon={UserCog} title="Not allocated yet" description="Allocation history appears once a coordinator assigns the case" className="py-10" />;
 
   return (
+    <Card className="overflow-hidden">
     <Table>
       <TableHeader>
         <TableRow>
@@ -344,12 +348,13 @@ export function AllocationsTab({ caseId }) {
             <TableCell className="font-medium">{a.therapist?.name}</TableCell>
             <TableCell>{a.supervisor?.name}</TableCell>
             <TableCell>{a.allocatedBy?.name}</TableCell>
-            <TableCell>{formatDateTime(a.allocatedAt)}</TableCell>
-            <TableCell>{a.releasedAt ? formatDateTime(a.releasedAt) : <Badge variant="success">Current</Badge>}</TableCell>
+            <TableCell className="whitespace-nowrap tabular-nums">{formatDateTime(a.allocatedAt)}</TableCell>
+            <TableCell className="whitespace-nowrap tabular-nums">{a.releasedAt ? formatDateTime(a.releasedAt) : <Badge>Current</Badge>}</TableCell>
             <TableCell className="max-w-xs text-muted-foreground">{a.remarks || "—"}</TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
+    </Card>
   );
 }

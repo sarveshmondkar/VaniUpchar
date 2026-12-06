@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { AudioLines, ShieldCheck, Github, Sun, Moon } from "lucide-react";
+import { ShieldCheck, Github, Sun, Moon } from "lucide-react";
+import BrandMark from "@/components/layout/BrandMark";
 import { useTheme } from "@/context/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,10 +18,10 @@ const JOURNEY = [
 ];
 
 const ROLES = [
-  { name: "Coordinators", text: "Register patients, open cases and balance each therapist's caseload before allocating.", bar: "bg-violet-500" },
+  { name: "Coordinators", text: "Register patients, open cases and balance each therapist's caseload before allocating.", bar: "bg-muted-foreground/30" },
   { name: "Therapists", text: "Write measurable plans, log every session against its goals, and book visits inside their working hours.", bar: "bg-primary" },
   { name: "Supervisors", text: "Work through one review queue of plans and reports, oldest first, then rate the therapist's work.", bar: "bg-accent" },
-  { name: "Admins", text: "Set roles and permissions, decide how many sessions trigger a report, and read the audit log.", bar: "bg-slate-500" },
+  { name: "Admins", text: "Set roles and permissions, decide how many sessions trigger a report, and read the audit log.", bar: "bg-muted-foreground/30" },
 ];
 
 const FEATURES = [
@@ -38,11 +39,8 @@ const SAMPLE = [30, 40, 45, 50, 60, 70, 80, 90];
 
 function Wordmark({ className }) {
   return (
-    <Link to="/" className={cn("flex items-center gap-2.5", className)}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <AudioLines className="h-5 w-5" />
-      </span>
-      <span className="text-lg font-extrabold tracking-tight">VaniUpchar</span>
+    <Link to="/" className={cn("rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}>
+      <BrandMark subtitle={false} />
     </Link>
   );
 }
@@ -54,14 +52,14 @@ function SampleChart() {
   const y = (v) => 12 + ((100 - v) / 100) * (H - 36);
   const path = SAMPLE.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
   return (
-    <figure className="rounded-3xl bg-secondary/60 p-6">
-      <p className="text-sm font-semibold">Produces /s/ in words</p>
+    <figure className="rounded-xl border border-border bg-card p-6 shadow-card">
+      <p className="text-sm font-medium">Produces /s/ in words</p>
       <p className="text-xs text-muted-foreground">Accuracy per session</p>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" role="img" aria-label="Sample goal: accuracy rises from 30% to 90% over eight sessions, passing the 80% target">
         <line x1="24" x2={W - 16} y1={y(30)} y2={y(30)} className="stroke-muted-foreground" strokeDasharray="4 4" />
         <text x={W - 16} y={y(30) + 14} textAnchor="end" className="fill-muted-foreground text-[10px]">Baseline 30%</text>
         <line x1="24" x2={W - 16} y1={y(80)} y2={y(80)} className="stroke-accent" strokeDasharray="4 4" />
-        <text x="24" y={y(80) - 6} className="fill-accent text-[10px] font-semibold">Target 80%</text>
+        <text x="24" y={y(80) - 6} className="fill-accent text-[10px] font-medium">Target 80%</text>
         <path d={path} fill="none" className="stroke-primary" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {SAMPLE.map((v, i) => (
           <circle key={i} cx={x(i)} cy={y(v)} r="4" className={v >= 80 ? "fill-accent" : "fill-primary"} />
@@ -82,7 +80,7 @@ export default function Landing() {
         <Wordmark />
         <nav className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-            {theme === "dark" ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5" />}
+            {theme === "dark" ? <Sun className="h-[18px] w-[18px] text-muted-foreground" /> : <Moon className="h-[18px] w-[18px] text-muted-foreground" />}
           </Button>
           <Button asChild variant="ghost">
             <Link to="/login">Sign in</Link>
@@ -107,7 +105,7 @@ export default function Landing() {
             <p className="text-sm font-medium text-muted-foreground">
               <span lang="hi" style={{ fontFamily: '"Noto Sans Devanagari", sans-serif' }}>वाणी उपचार</span>, speech therapy
             </p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-6xl">
+            <h1 className="mt-3 text-4xl font-semibold leading-[1.08] text-foreground sm:text-6xl">
               Every speech therapy case, from first visit to discharge, in one record.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -138,7 +136,7 @@ export default function Landing() {
                     />
                   ))}
                 </div>
-                <p className="mt-3 text-sm font-bold">{j.step}</p>
+                <p className="mt-3 text-sm font-semibold">{j.step}</p>
                 <p className="mt-1 text-xs leading-snug text-muted-foreground">{j.detail}</p>
               </li>
             ))}
@@ -149,15 +147,15 @@ export default function Landing() {
           </p>
         </section>
 
-        <section className="bg-secondary/40 py-20">
+        <section className="border-y border-border bg-card py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 className="max-w-xl text-3xl font-extrabold tracking-tight text-foreground">Each person in the clinic sees their own work first</h2>
+            <h2 className="max-w-xl text-2xl font-semibold text-foreground">Each person in the clinic sees their own work first</h2>
             <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
               {ROLES.map((r) => (
                 <div key={r.name} className="flex gap-4">
                   <span className={cn("w-1 shrink-0 rounded-full", r.bar)} aria-hidden="true" />
                   <div>
-                    <dt className="text-lg font-bold">{r.name}</dt>
+                    <dt className="text-base font-semibold">{r.name}</dt>
                     <dd className="mt-1 leading-relaxed text-muted-foreground">{r.text}</dd>
                   </div>
                 </div>
@@ -168,11 +166,11 @@ export default function Landing() {
 
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_380px]">
           <div>
-            <h2 className="max-w-xl text-3xl font-extrabold tracking-tight text-foreground">Measured progress, not a pile of notes</h2>
+            <h2 className="max-w-xl text-2xl font-semibold text-foreground">Measured progress, not a pile of notes</h2>
             <div className="mt-8 grid gap-8 sm:grid-cols-2">
               {FEATURES.map(([title, text]) => (
                 <div key={title}>
-                  <h3 className="font-bold">{title}</h3>
+                  <h3 className="font-semibold">{title}</h3>
                   <p className="mt-1.5 leading-relaxed text-muted-foreground">{text}</p>
                 </div>
               ))}
@@ -182,11 +180,11 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-          <div className="flex flex-col gap-6 rounded-3xl bg-primary px-6 py-10 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:px-10">
+          <div className="flex flex-col gap-6 rounded-xl bg-primary px-6 py-10 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:px-10">
             <div className="flex max-w-2xl gap-4">
               <ShieldCheck className="mt-1 h-7 w-7 shrink-0" aria-hidden="true" />
               <div>
-                <h2 className="text-2xl font-extrabold tracking-tight text-inherit">Each institute's records stay with that institute</h2>
+                <h2 className="text-2xl font-semibold text-inherit">Each institute's records stay with that institute</h2>
                 <p className="mt-2 leading-relaxed opacity-85">
                   Every record is scoped to the institute and to the person's role, every change is written to an audit log, and a therapist only ever sees their own cases.
                 </p>

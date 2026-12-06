@@ -23,20 +23,15 @@ export default function PaginationBar({ pagination, onPageChange, disabled = fal
 
   return (
     <div className="flex flex-col gap-2 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-muted-foreground">
-        Showing <span className="font-medium text-foreground">{from}</span>–
-        <span className="font-medium text-foreground">{to}</span>
-        {totalKnown && (
-          <>
-            {" "}of <span className="font-medium text-foreground">{totalItems}</span>
-          </>
-        )}
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {from}–{to}
+        {totalKnown ? ` of ${totalItems}` : ""}
       </p>
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" disabled={disabled || page <= 1} onClick={() => onPageChange(page - 1)}>
-          <ChevronLeft className="h-4 w-4" /> Prev
+          <ChevronLeft className="h-4 w-4" /> Previous
         </Button>
-        <span className="text-sm text-muted-foreground">
+        <span className="px-1 text-sm tabular-nums text-muted-foreground">
           {totalKnown ? `Page ${page} of ${totalPages}` : `Page ${page}`}
         </span>
         <Button variant="outline" size="sm" disabled={disabled || nextDisabled} onClick={() => onPageChange(page + 1)}>

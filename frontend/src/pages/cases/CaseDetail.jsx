@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, FileText, Flag, Hourglass, Mic2, Pencil, ShieldAlert, UserCog } from "lucide-react";
+import { ClipboardList, FileText, Flag, Hourglass, Mic2, MoreHorizontal, Pencil, ShieldAlert, UserCog, FolderX } from "lucide-react";
 import { casesApi } from "@/api/cases.api";
 import { usePermission } from "@/hooks/usePermission";
 import PageHeader from "@/components/common/PageHeader";
 import Loader from "@/components/common/Loader";
 import EmptyState from "@/components/common/EmptyState";
 import StatusBadge from "@/components/common/StatusBadge";
-import { Detail, DetailGrid, RichText } from "@/components/common/Detail";
+import { Detail, RichText } from "@/components/common/Detail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import CaseFormDialog from "@/pages/cases/CaseFormDialog";
 import AllocateCaseDialog from "@/pages/cases/AllocateCaseDialog";
 import CloseCaseDialog from "@/pages/cases/CloseCaseDialog";
@@ -22,7 +23,34 @@ import PlanEditor from "@/pages/plans/PlanEditor";
 import { AllocationsTab, AppointmentsTab, AssessmentTab, FeedbackTab, PlansTab, ProgressTab, ReportsTab, SessionsTab, TimelineTab } from "@/pages/cases/CaseTabs";
 import { CASE_STATUS_COLORS, MODULES, PRIORITY_COLORS } from "@/constants/modules";
 import { useInstituteRules } from "@/hooks/useInstituteRules";
-import { calcAge, formatDate, formatDateTime, titleCase } from "@/lib/utils";
+import { calcAge, cn, formatDate, formatDateTime, titleCase } from "@/lib/utils";
+
+// Sessions since the last approved report, one segment per session up to the institute's threshold.
+function ReportMeter({ done, threshold, due }) {
+  const filled = Math.min(done, threshold);
+  return (
+    <div>
+      <div className="flex gap-1" role="meter" aria-valuemin={0} aria-valuemax={threshold} aria-valuenow={filled} aria-label="Sessions towards the next progress report">
+        {Array.from({ length: threshold }, (_, i) => (
+          <span key={i} className={cn("h-2 flex-1 rounded-full", i < filled ? (due ? "bg-accent" : "bg-primary") : "bg-muted")} />
+        ))}
+      </div>
+      <p className="mt-2 text-sm tabular-nums text-muted-foreground">
+        {done} of {threshold} sessions
+      </p>
+    </div>
+  );
+}
+
+function Person({ person }) {
+  if (!person?.name) return null;
+  return (
+    <>
+      <span className="text-foreground">{person.name}</span>
+      {person.qualification ? <span className="block text-xs text-muted-foreground">{person.qualification}</span> : null}
+    </>
+  );
+}
 
 export default function CaseDetail() {
   const { id } = useParams();
@@ -39,61 +67,73 @@ export default function CaseDetail() {
   const { reportSessionThreshold: threshold } = useInstituteRules();
 
   if (isLoading) return <Loader />;
-  if (isError || !c) return <EmptyState title="Case not found" description="It may have been deleted, or it isn't assigned to you." />;
+  if (isError || !c) return <EmptyState icon={FolderX} title="Case not found" description="It may have been deleted, or it isn't assigned to you" action={<Button variant="outline" asChild><Link to="/cases">Back to cases</Link></Button>} />;
 
   const closed = c.status === "IMPROVED" || c.status === "DISCONTINUED";
   const isCaseTherapist = user?.id === c.therapistId;
   const canReview = isAdmin || (isSupervisor && user?.id === c.supervisorId);
-  const sinceReport = Math.min(c.sessionsSinceLastReport, threshold);
+  const canAllocate = (isAdmin || isCoordinator) && !closed;
+  const canEdit = can(MODULES.CASES, "edit") && !closed;
+  const therapistOpen = isCaseTherapist && !closed;
+  const canPlan = therapistOpen && ["ALLOCATED", "ACTIVE"].includes(c.status) && can(MODULES.THERAPY_PLANS, "create");
+  const canLog = therapistOpen && c.status === "ACTIVE" && can(MODULES.SESSIONS, "create");
+  const canReport = therapistOpen && c.status === "ACTIVE" && c.reportDue && can(MODULES.PROGRESS_REPORTS, "create");
+  const age = calcAge(c.patient?.dateOfBirth);
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => navigate("/cases")}>
-        <ArrowLeft className="h-4 w-4" /> Cases
-      </Button>
       <PageHeader
-        title={c.caseNumber}
-        description={`${c.patient?.name} · ${[calcAge(c.patient?.dateOfBirth), c.caseType ? titleCase(c.caseType) : null].filter(Boolean).join(" · ") || "No details yet"}`}
+        back={{ to: "/cases", label: "Cases" }}
+        title={c.patient?.name || c.caseNumber}
+        meta={
+          <>
+            <span className="file-ref">{c.caseNumber}</span>
+            <StatusBadge value={c.status} colorMap={CASE_STATUS_COLORS} />
+            {c.caseType ? <span>{titleCase(c.caseType)}</span> : null}
+            {age ? <span>{age}</span> : null}
+            {c.reportDue ? (
+              <Badge variant="accent"><Hourglass className="h-3 w-3" /> Report due</Badge>
+            ) : null}
+          </>
+        }
         actions={
           <>
-            <StatusBadge value={c.status} colorMap={CASE_STATUS_COLORS} />
-            {c.reportDue ? (
-              <Badge variant="accent" className="gap-1"><Hourglass className="h-3 w-3" /> Report due</Badge>
-            ) : null}
-            {/* One-click shortcuts for the allocated therapist; the tabs below offer the same actions. */}
-            {isCaseTherapist && !closed && (
-              <>
-                {["ALLOCATED", "ACTIVE"].includes(c.status) && can(MODULES.THERAPY_PLANS, "create") && (
-                  <Button variant="outline" onClick={() => setPlanOpen(true)}><ClipboardList className="h-4 w-4" /> New plan</Button>
-                )}
-                {c.status === "ACTIVE" && can(MODULES.SESSIONS, "create") && (
-                  <Button variant={c.reportDue ? "outline" : "default"} onClick={() => setSessionOpen(true)}><Mic2 className="h-4 w-4" /> Log session</Button>
-                )}
-                {c.status === "ACTIVE" && c.reportDue && can(MODULES.PROGRESS_REPORTS, "create") && (
-                  <Button onClick={() => setReportOpen(true)}><FileText className="h-4 w-4" /> Write report</Button>
-                )}
-              </>
+            {/* Shortcuts for the allocated therapist; the tabs below offer the same actions. */}
+            {canPlan && (
+              <Button variant="outline" onClick={() => setPlanOpen(true)}><ClipboardList /> New plan</Button>
             )}
-            {(isAdmin || isCoordinator) && !closed && (
-              <Button variant="outline" onClick={() => setAllocateOpen(true)}>
-                <UserCog className="h-4 w-4" /> {c.therapistId ? "Re-allocate" : "Allocate"}
+            {canLog && (
+              <Button variant={canReport ? "outline" : "default"} onClick={() => setSessionOpen(true)}><Mic2 /> Log session</Button>
+            )}
+            {canReport && (
+              <Button onClick={() => setReportOpen(true)}><FileText /> Write report</Button>
+            )}
+            {canAllocate && (
+              <Button variant={c.therapistId ? "outline" : "default"} onClick={() => setAllocateOpen(true)}>
+                <UserCog /> {c.therapistId ? "Re-allocate" : "Allocate"}
               </Button>
             )}
-            {can(MODULES.CASES, "edit") && !closed && (
-              <>
-                <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit</Button>
-                <Button variant="outline" onClick={() => setCloseOpen(true)}><Flag className="h-4 w-4" /> Close case</Button>
-              </>
+            {canEdit && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label="More case actions"><MoreHorizontal /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => setEditOpen(true)}><Pencil /> Edit case</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setCloseOpen(true)} className="text-destructive focus:text-destructive [&_svg]:text-destructive"><Flag /> Close case</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </>
         }
       />
 
       {c.patient?.precautions ? (
-        <div role="note" className="mb-4 flex gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+        <div role="note" className="mb-4 flex gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Precautions</p>
+            <p className="font-medium text-warning">Precautions</p>
             <RichText>{c.patient.precautions}</RichText>
           </div>
         </div>
@@ -101,17 +141,20 @@ export default function CaseDetail() {
       {!c.patient?.consentRecordedAt ? (
         <p className="mb-4 text-sm text-muted-foreground">
           No consent recorded for this patient.{" "}
-          <Link to={`/patients/${c.patientId}`} className="font-medium text-primary hover:underline">Record it on the patient page</Link>.
+          <Link to={`/patients/${c.patientId}`} className="font-medium text-primary hover:underline">Record it on the patient page</Link>
         </p>
       ) : null}
+
       <Tabs defaultValue="overview">
-        <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
+        <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="assessment">Assessment</TabsTrigger>
           <TabsTrigger value="plans">Therapy plans</TabsTrigger>
           <TabsTrigger value="progress">Goal progress</TabsTrigger>
           <TabsTrigger value="appointments">Appointments</TabsTrigger>
-          <TabsTrigger value="sessions">Sessions ({c._count?.sessions ?? 0})</TabsTrigger>
+          <TabsTrigger value="sessions">
+            Sessions <span className="font-mono text-xs tabular-nums text-muted-foreground">{c._count?.sessions ?? 0}</span>
+          </TabsTrigger>
           <TabsTrigger value="reports">Progress reports</TabsTrigger>
           <TabsTrigger value="feedback">Feedback & rating</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
@@ -125,21 +168,20 @@ export default function CaseDetail() {
               <CardContent className="space-y-5">
                 <Detail label="Chief complaint"><RichText>{c.chiefComplaint}</RichText></Detail>
                 <Detail label="Provisional diagnosis"><RichText>{c.diagnosis}</RichText></Detail>
-                <DetailGrid>
-                  <Detail label="Patient"><Link to={`/patients/${c.patientId}`} className="font-medium text-primary hover:underline">{c.patient?.name}</Link></Detail>
+                <div className="grid gap-x-6 gap-y-4 border-t border-border pt-5 sm:grid-cols-3">
+                  <Detail label="Patient">
+                    <Link to={`/patients/${c.patientId}`} className="font-medium text-primary hover:underline">{c.patient?.name}</Link>
+                  </Detail>
                   <Detail label="Case type">{c.caseType ? titleCase(c.caseType) : null}</Detail>
                   <Detail label="Priority"><StatusBadge value={c.priority} colorMap={PRIORITY_COLORS} /></Detail>
-                  <Detail label="Therapist">{c.therapist?.name ? `${c.therapist.name}${c.therapist.qualification ? ` · ${c.therapist.qualification}` : ""}` : null}</Detail>
-                  <Detail label="Supervisor">{c.supervisor?.name ? `${c.supervisor.name}${c.supervisor.qualification ? ` · ${c.supervisor.qualification}` : ""}` : null}</Detail>
-                  <Detail label="Allocated">{c.allocatedAt ? formatDateTime(c.allocatedAt) : null}</Detail>
-                </DetailGrid>
+                </div>
                 {closed ? (
-                  <div className="rounded-lg border border-border bg-secondary/40 p-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Closed {formatDate(c.closedAt)}</p>
-                    <div className="mt-1"><RichText>{c.closureReason || "No reason recorded."}</RichText></div>
+                  <div className="rounded-lg border border-border bg-muted/50 p-4">
+                    <p className="text-xs text-muted-foreground">Closed {formatDate(c.closedAt)}</p>
+                    <div className="mt-1"><RichText>{c.closureReason || "No reason recorded"}</RichText></div>
                     {c.dischargeSummary ? (
                       <div className="mt-3 border-t border-border pt-3">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Discharge summary</p>
+                        <p className="text-xs text-muted-foreground">Discharge summary</p>
                         <div className="mt-1"><RichText>{c.dischargeSummary}</RichText></div>
                       </div>
                     ) : null}
@@ -148,28 +190,38 @@ export default function CaseDetail() {
               </CardContent>
             </Card>
 
-            <Card className="h-fit">
-              <CardHeader><CardTitle>Progress</CardTitle></CardHeader>
-              <CardContent className="space-y-5">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sessions completed</p>
-                  <p className="mt-1 text-3xl font-extrabold">{c.sessionsCompleted}</p>
-                </div>
-                <div>
-                  <div className="mb-1.5 flex justify-between text-sm">
-                    <span className="font-medium">Towards next report</span>
-                    <span className="text-muted-foreground">{c.sessionsSinceLastReport} / {threshold}</span>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader><CardTitle>Progress</CardTitle></CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[32px] font-semibold leading-none tabular-nums">{c.sessionsCompleted}</span>
+                    <span className="text-sm text-muted-foreground">sessions completed</span>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
-                    <div className={`h-full rounded-full transition-all ${c.reportDue ? "bg-accent" : "bg-primary"}`} style={{ width: `${(sinceReport / threshold) * 100}%` }} />
+                  <div>
+                    <p className="mb-2 text-sm font-medium">Towards next report</p>
+                    <ReportMeter done={c.sessionsSinceLastReport} threshold={threshold} due={c.reportDue} />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {c.reportUnderReview
+                        ? "Report submitted, waiting for the supervisor"
+                        : c.reportDue
+                          ? "A progress report is due"
+                          : `${Math.max(threshold - c.sessionsSinceLastReport, 0)} more until a report is due`}
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {c.reportUnderReview ? "Report submitted — waiting for the supervisor." : c.reportDue ? "A progress report is due." : `${Math.max(threshold - c.sessionsSinceLastReport, 0)} more session(s) until a report is due.`}
-                  </p>
-                </div>
-                <Detail label="Last report approved">{c.lastReportAt ? formatDate(c.lastReportAt) : null}</Detail>
-              </CardContent>
-            </Card>
+                  <Detail label="Last report approved">{c.lastReportAt ? formatDate(c.lastReportAt) : null}</Detail>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Care team</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <Detail label="Therapist"><Person person={c.therapist} /></Detail>
+                  <Detail label="Supervisor"><Person person={c.supervisor} /></Detail>
+                  <Detail label="Allocated">{c.allocatedAt ? formatDateTime(c.allocatedAt) : null}</Detail>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </TabsContent>
 

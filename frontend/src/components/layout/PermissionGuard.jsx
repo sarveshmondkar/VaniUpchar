@@ -14,7 +14,7 @@ export default function PermissionGuard({ module, action = "view", children }) {
       <EmptyState
         icon={ShieldAlert}
         title="You don't have access to this section"
-        description="Ask your institute administrator to grant you permission for this module."
+        description="Ask your institute administrator to grant you permission for this module"
       />
     );
   }

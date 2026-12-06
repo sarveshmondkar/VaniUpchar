@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { notificationsApi } from "@/api/notifications.api";
 import { useListState } from "@/hooks/useListState";
 import PageHeader from "@/components/common/PageHeader";
@@ -47,7 +47,7 @@ export default function NotificationsPage() {
 
       <div className="mb-4">
         <Select value={filters.isRead} onValueChange={(v) => setFilter("isRead", v)}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -61,20 +61,21 @@ export default function NotificationsPage() {
       {isLoading ? (
         <Loader />
       ) : !items.length ? (
-        <EmptyState title="No notifications" description="Case allocations, plan reviews and report reminders show up here." />
+        <EmptyState icon={Bell} title="No notifications" description="Case allocations, plan reviews and report reminders show up here" />
       ) : (
         <Card className="overflow-hidden">
           {items.map((n) => (
             <button
               key={n.id}
+              type="button"
               onClick={() => open(n)}
-              className={cn("flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left last:border-0 hover:bg-secondary/40", !n.isRead && "bg-primary/5")}
+              className="flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left transition-colors last:border-0 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
             >
-              <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.isRead ? "bg-transparent" : "bg-accent")} />
+              <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.isRead ? "bg-transparent" : "bg-accent")} aria-label={n.isRead ? undefined : "Unread"} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-foreground">{n.title}</span>
+                <span className={cn("block text-sm", n.isRead ? "text-muted-foreground" : "font-medium text-foreground")}>{n.title}</span>
                 {n.message ? <span className="mt-0.5 block text-sm text-muted-foreground">{n.message}</span> : null}
-                <span className="mt-1 block text-xs text-muted-foreground">{formatDateTime(n.createdAt)}</span>
+                <span className="mt-1 block text-xs tabular-nums text-muted-foreground">{formatDateTime(n.createdAt)}</span>
               </span>
             </button>
           ))}

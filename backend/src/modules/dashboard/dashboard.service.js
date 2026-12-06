@@ -11,6 +11,7 @@ import {
 } from "../../constants/statuses.js";
 import { reportDueWhere } from "../cases/case.service.js";
 import { getRules } from "../institute/institute.service.js";
+import { clinicDay } from "../appointments/appointment.service.js";
 
 async function casesByStatus(where) {
   const rows = await prisma.case.groupBy({ by: ["status"], where, _count: { _all: true } });
@@ -24,16 +25,20 @@ async function casesByStatus(where) {
 const DAY = 864e5;
 const WEEKS = 8;
 const MONTHS = 6;
-// Monday 00:00 UTC of the week containing `d`.
+// A moment's calendar date in clinic time, as a UTC-midnight Date (the same form session dates are stored in).
+// The server runs in UTC, so "today" and "this month" must come from clinic time, not the server clock.
+const clinicDate = (d) => new Date(`${clinicDay(d)}T00:00:00Z`);
+
+// Monday of the week containing calendar date `d` (UTC-midnight form).
 const weekStart = (d) => {
   const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   return new Date(x.getTime() - ((x.getUTCDay() + 6) % 7) * DAY);
 };
 
 // Sessions per week for the last 8 weeks, split by outcome.
-// shortcut: weeks are bucketed in UTC and in memory; fine for clinic-sized data, move to SQL date_trunc if it grows.
+// shortcut: bucketed in memory; fine for clinic-sized data, move to SQL date_trunc if it grows.
 async function weeklyActivity(inScope) {
-  const first = new Date(weekStart(new Date()).getTime() - (WEEKS - 1) * 7 * DAY);
+  const first = new Date(weekStart(clinicDate(new Date())).getTime() - (WEEKS - 1) * 7 * DAY);
   const sessions = await prisma.therapySession.findMany({
     where: { ...inScope, deletedAt: null, sessionDate: { gte: first } },
     select: { sessionDate: true, status: true },
@@ -64,14 +69,16 @@ function upcomingVisits(instituteId, user) {
   });
 }
 
-// New cases per calendar month (UTC) for the last 6 months.
+// New cases per calendar month (clinic time) for the last 6 months.
 async function monthlyIntake(instituteId) {
-  const now = new Date();
+  const now = clinicDate(new Date());
   const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 1), 1));
-  const cases = await prisma.case.findMany({ where: { instituteId, deletedAt: null, createdAt: { gte: first } }, select: { createdAt: true } });
+  // A day of margin covers cases created just after midnight clinic time (still the previous day in UTC).
+  const cases = await prisma.case.findMany({ where: { instituteId, deletedAt: null, createdAt: { gte: new Date(first.getTime() - DAY) } }, select: { createdAt: true } });
   const months = Array.from({ length: MONTHS }, (_, i) => ({ month: new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + i, 1)), count: 0 }));
   for (const c of cases) {
-    const i = (c.createdAt.getUTCFullYear() - first.getUTCFullYear()) * 12 + c.createdAt.getUTCMonth() - first.getUTCMonth();
+    const created = clinicDate(c.createdAt);
+    const i = (created.getUTCFullYear() - first.getUTCFullYear()) * 12 + created.getUTCMonth() - first.getUTCMonth();
     if (months[i]) months[i].count += 1;
   }
   return months;

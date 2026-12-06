@@ -47,19 +47,19 @@ export default function CasesList() {
   const canAllocate = isAdmin || isCoordinator;
 
   const columns = [
-    { key: "caseNumber", header: "Case", render: (row) => <span className="font-mono text-xs font-semibold text-primary">{row.caseNumber}</span> },
+    { key: "caseNumber", className: "hidden sm:table-cell", header: "Case", render: (row) => <span className="file-ref">{row.caseNumber}</span> },
     {
       key: "patient",
       header: "Patient",
       render: (row) => (
         <div>
-          <p className="font-medium text-foreground">{row.patient?.name}</p>
-          <p className="text-xs text-muted-foreground">{row.patient?.patientCode}</p>
+          <p className="whitespace-nowrap font-medium text-foreground">{row.patient?.name}</p>
+          <p className="whitespace-nowrap text-xs text-muted-foreground"><span className="font-mono sm:hidden">{row.caseNumber} · </span>{row.patient?.patientCode}</p>
         </div>
       ),
     },
-    { key: "caseType", header: "Type", render: (row) => (row.caseType ? titleCase(row.caseType) : "—") },
-    { key: "priority", header: "Priority", render: (row) => <StatusBadge value={row.priority} colorMap={PRIORITY_COLORS} /> },
+    { key: "caseType", className: "hidden lg:table-cell", header: "Type", render: (row) => (row.caseType ? titleCase(row.caseType) : "—") },
+    { key: "priority", className: "hidden md:table-cell", header: "Priority", render: (row) => <StatusBadge value={row.priority} colorMap={PRIORITY_COLORS} /> },
     {
       key: "status",
       header: "Status",
@@ -74,9 +74,9 @@ export default function CasesList() {
         </div>
       ),
     },
-    { key: "therapist", header: "Therapist", render: (row) => row.therapist?.name || <span className="text-muted-foreground">Unallocated</span> },
-    { key: "supervisor", header: "Supervisor", render: (row) => row.supervisor?.name || "—" },
-    { key: "createdAt", header: "Opened", render: (row) => formatDate(row.createdAt) },
+    { key: "therapist", className: "hidden md:table-cell", header: "Therapist", render: (row) => row.therapist?.name || <span className="text-muted-foreground">Unallocated</span> },
+    { key: "supervisor", className: "hidden xl:table-cell", header: "Supervisor", render: (row) => row.supervisor?.name || "—" },
+    { key: "createdAt", className: "hidden lg:table-cell whitespace-nowrap tabular-nums", header: "Opened", render: (row) => formatDate(row.createdAt) },
     {
       key: "actions",
       header: "",
@@ -86,8 +86,8 @@ export default function CasesList() {
         return (
           <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
             {canAllocate && !closed && (
-              <Button variant="ghost" size="icon" title={row.therapistId ? "Re-allocate" : "Allocate"} onClick={() => setAllocating(row)}>
-                <UserCog className="h-4 w-4 text-primary" />
+              <Button variant="ghost" size="icon" title={row.therapistId ? "Re-allocate" : "Allocate"} aria-label={row.therapistId ? "Re-allocate" : "Allocate"} onClick={() => setAllocating(row)}>
+                <UserCog className="h-4 w-4" />
               </Button>
             )}
             {can(MODULES.CASES, "edit") && !closed && (
@@ -96,8 +96,8 @@ export default function CasesList() {
               </Button>
             )}
             {can(MODULES.CASES, "delete") && (
-              <Button variant="ghost" size="icon" aria-label={`Delete case ${row.caseNumber}`} onClick={() => setDeleteTarget(row)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
+              <Button variant="dangerGhost" size="icon" aria-label={`Delete case ${row.caseNumber}`} onClick={() => setDeleteTarget(row)}>
+                <Trash2 className="h-4 w-4" />
               </Button>
             )}
           </div>
@@ -110,7 +110,7 @@ export default function CasesList() {
     <div>
       <PageHeader
         title="Cases"
-        description="Track every therapy case from allocation to closure."
+        description="Track every therapy case from allocation to closure"
         actions={
           can(MODULES.CASES, "create") && (
             <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
@@ -120,10 +120,10 @@ export default function CasesList() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search case no. or patient…" />
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search case no. or patient…" className="col-span-2" />
         <Select value={filters.status} onValueChange={(v) => setFilter("status", v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="All statuses" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All statuses" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {CASE_STATUSES.map((s) => (<SelectItem key={s} value={s}>{titleCase(s)}</SelectItem>))}
@@ -134,6 +134,7 @@ export default function CasesList() {
         <Button
           type="button"
           variant={filters.reportDue === "true" ? "default" : "outline"}
+          aria-pressed={filters.reportDue === "true"}
           onClick={() => setFilter("reportDue", filters.reportDue === "true" ? "all" : "true")}
           title="Active cases that have reached the session threshold since the last report"
         >

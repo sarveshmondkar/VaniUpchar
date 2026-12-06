@@ -67,14 +67,14 @@ export default function RatingFormDialog({ open, onOpenChange, caseId, caseLabel
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Clinical rating</DialogTitle>
           <DialogDescription>Rate the therapist's overall handling of this case (1 = needs improvement, 5 = excellent).</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="case-picker">Case *</Label>
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={selectedCase.id}
               label={selectedCase.label}
@@ -82,20 +82,20 @@ export default function RatingFormDialog({ open, onOpenChange, caseId, caseLabel
               onSelect={(c) => setSelectedCase({ id: c?.id || "", label: c ? `${c.caseNumber} · ${c.patient?.name || ""}` : "" })}
             />
           </div>
-          <div className="space-y-3">
+          <div className="divide-y divide-border rounded-lg border border-border">
             {CRITERIA.map((c) => (
-              <div key={c.key} className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
+              <div key={c.key} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div>
-                  <p className="text-sm font-semibold">{c.label}</p>
+                  <p className="text-sm font-medium">{c.label}</p>
                   <p className="text-xs text-muted-foreground">{c.hint}</p>
                 </div>
                 <ScoreInput value={scores[c.key]} onChange={(n) => setScores((s) => ({ ...s, [c.key]: n }))} />
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-primary/10 px-4 py-2.5">
-            <span className="text-sm font-semibold text-primary">Overall</span>
-            <span className="text-lg font-extrabold text-primary">{overall ? `${formatScore(overall)} / 5` : "—"}</span>
+          <div className="flex items-center justify-between rounded-lg bg-muted px-4 py-3">
+            <span className="text-sm text-muted-foreground">Overall <span className="text-xs">(weighted)</span></span>
+            <span className="text-lg font-semibold tabular-nums">{overall ? `${formatScore(overall)} / 5` : "—"}</span>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="remarks">Remarks</Label>

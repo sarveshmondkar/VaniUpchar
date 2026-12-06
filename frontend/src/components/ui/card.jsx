@@ -7,12 +7,12 @@ const Card = React.forwardRef(({ className, ...props }, ref) => (
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex flex-col gap-1 p-5", className)} {...props} />
+  <div ref={ref} className={cn("flex flex-col gap-1 p-5 pb-4", className)} {...props} />
 ));
 CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef(({ className, ...props }, ref) => (
-  <h3 ref={ref} className={cn("text-lg font-semibold leading-tight tracking-tight text-primary", className)} {...props} />
+  <h3 ref={ref} className={cn("text-[15px] font-semibold leading-snug text-foreground", className)} {...props} />
 ));
 CardTitle.displayName = "CardTitle";
 

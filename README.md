@@ -25,6 +25,7 @@ A multi-tenant web app for speech-language therapy clinics, built for Smart Indi
   - a reminder 24 hours before each visit.
 - **Institute rules:** the admin sets how many sessions trigger a progress report and how much each clinical rating criterion counts.
 - **Chat:** real-time chat with file attachments over Socket.IO. Attachments are checked by type and file content, and can be stored in S3 or R2 behind short-lived signed links.
+- **Email through Resend:** sign-up confirmation, password reset links and visit reminders to therapists, each sent once even if a request is retried.
 - **Audit log** of every change, with passwords and tokens redacted.
 - **API docs:** Swagger, generated from the same Zod schemas that validate requests.
 
@@ -119,7 +120,8 @@ After the first deploy:
 
 1. Set `DEMO_SEED_PASSWORD` on the API.
 2. Fill in the `S3_*` values, for example a Cloudflare R2 bucket. Render's disk is wiped on every deploy, so uploads need a bucket.
-3. If the web service's URL isn't `https://vaniupchar-web.onrender.com`, set `CORS_ORIGIN` to it.
+3. If the web service's URL isn't `https://vaniupchar-web.onrender.com`, set `CORS_ORIGIN` and `APP_URL` to it.
+4. For email (sign-up confirmation for new institutes, "forgot password" links and visit reminders to therapists), set `RESEND_API_KEY` (from [Resend](https://resend.com/api-keys)) and `EMAIL_FROM` on a domain you have verified in Resend. Without a verified domain, Resend's test sender `onboarding@resend.dev` only delivers to your own Resend account's address. Leave the key empty to skip verification.
 
 Free Render services sleep when idle, so the first request after a while is slow.
 

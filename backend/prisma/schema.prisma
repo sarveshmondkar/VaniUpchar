@@ -133,6 +133,13 @@ model User {
   refreshTokenHash String?
   // Set when an admin creates the account or resets the password; cleared when the person picks their own.
   mustChangePassword Boolean @default(false)
+  // Self sign-ups (institute registration) confirm their email before signing in; null = not yet verified.
+  emailVerifiedAt      DateTime?
+  emailVerifyTokenHash String?   @unique
+  emailVerifyExpiresAt DateTime?
+  // "Forgot password" link: only a hash of the one-time token is stored.
+  passwordResetTokenHash String?   @unique
+  passwordResetExpiresAt DateTime?
   lastSeenAt      DateTime? // last time the user's final chat/socket connection closed
 
   createdAt DateTime  @default(now())

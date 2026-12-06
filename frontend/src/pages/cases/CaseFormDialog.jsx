@@ -69,9 +69,9 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
           <DialogTitle>{isEdit ? "Edit case" : "Register case"}</DialogTitle>
           <DialogDescription>{isEdit ? "Update the clinical details of this case." : "A case number (CS-2026-0001…) is generated automatically. Allocate it to a therapist afterwards."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="patient-picker">Patient *</Label>
+        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="patient-picker">Patient <span className="text-destructive">*</span></Label>
             <PatientPicker id="patient-picker"
               value={form.patientId}
               label={patientName}
@@ -82,11 +82,11 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
               }}
             />
           </div>
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="chiefComplaint">Chief complaint *</Label>
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="chiefComplaint">Chief complaint <span className="text-destructive">*</span></Label>
             <Textarea id="chiefComplaint" required minLength={3} rows={3} value={form.chiefComplaint} onChange={(e) => update("chiefComplaint", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="diagnosis">Provisional diagnosis</Label>
             <Textarea id="diagnosis" rows={2} value={form.diagnosis} onChange={(e) => update("diagnosis", e.target.value)} />
           </div>
@@ -98,7 +98,7 @@ export default function CaseFormDialog({ open, onOpenChange, caseRecord, initial
             <Label htmlFor="case-priority">Priority</Label>
             <MasterSelect id="case-priority" code="PRIORITY" value={form.priority} onChange={(v) => update("priority", v)} />
           </div>
-          <DialogFooter className="col-span-2 mt-2">
+          <DialogFooter className="sm:col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : isEdit ? "Save changes" : "Register case"}</Button>
           </DialogFooter>

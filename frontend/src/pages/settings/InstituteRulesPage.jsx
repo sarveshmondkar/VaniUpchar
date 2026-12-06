@@ -41,11 +41,11 @@ export default function InstituteRulesPage() {
   });
 
   const totalWeight = Object.values(weights).reduce((sum, w) => sum + Number(w || 0), 0);
-  if (!isAdmin) return <EmptyState title="Admins only" description="Only the institute admin can change these rules." />;
+  if (!isAdmin) return <EmptyState title="Admins only" description="Only the institute admin can change these rules" />;
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Institute rules" description="Settings that apply to every case in your institute." />
+      <PageHeader title="Institute rules" description="Settings that apply to every case in your institute" />
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -79,7 +79,7 @@ export default function InstituteRulesPage() {
                   <p className="text-xs text-muted-foreground">{c.hint}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="w-12 text-right text-xs text-muted-foreground" aria-hidden="true">
+                  <span className="w-12 text-right text-xs tabular-nums text-muted-foreground" aria-hidden="true">
                     {totalWeight ? Math.round((Number(weights[c.key] || 0) / totalWeight) * 100) : 0}%
                   </span>
                   <Input

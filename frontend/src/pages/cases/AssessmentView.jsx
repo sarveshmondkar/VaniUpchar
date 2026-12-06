@@ -38,7 +38,7 @@ export function AssessmentDetails({ assessment: a }) {
   const section = (label, value) =>
     value ? (
       <div>
-        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
         <RichText>{value}</RichText>
       </div>
     ) : null;
@@ -61,7 +61,7 @@ export function LatestAssessment({ caseId }) {
   const latest = data?.[0];
   if (!latest) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+      <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
         <p>
           No assessment recorded for this case yet, so these baselines have no documented source.{" "}
@@ -71,8 +71,8 @@ export function LatestAssessment({ caseId }) {
     );
   }
   return (
-    <details className="rounded-lg border border-border bg-secondary/40 p-3 text-sm" open>
-      <summary className="cursor-pointer font-semibold">
+    <details className="rounded-lg border border-border bg-muted/40 p-3 text-sm" open>
+      <summary className="cursor-pointer font-medium">
         {assessmentTitle(latest)} <span className="font-normal text-muted-foreground">by {latest.assessedBy?.name}</span>
       </summary>
       <div className="mt-3">

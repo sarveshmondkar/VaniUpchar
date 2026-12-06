@@ -149,8 +149,8 @@ export default function MessageThread({ conversationId, onBack }) {
           <>
             <UserAvatar user={peer} online={presence.online} className="h-10 w-10" />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-foreground">{peer.name}</p>
-              <p className={isTyping || presence.online ? "text-xs font-medium text-emerald-600 dark:text-emerald-400" : "text-xs text-muted-foreground"}>
+              <p className="truncate font-medium text-foreground">{peer.name}</p>
+              <p className={isTyping || presence.online ? "text-xs text-success" : "text-xs text-muted-foreground"}>
                 {isTyping ? "typing…" : presence.online ? "Online" : lastSeenText(presence.lastSeenAt)}
                 {!isTyping && peer.role?.name ? <span className="text-muted-foreground"> · {peer.role.name}</span> : null}
               </p>
@@ -161,7 +161,7 @@ export default function MessageThread({ conversationId, onBack }) {
         )}
       </div>
 
-      <div ref={listRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background/50 px-4 py-4 scrollbar-thin">
+      <div ref={listRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background px-4 py-4 scrollbar-thin">
         {messagesQuery.isLoading ? (
           <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-2/3" />)}</div>
         ) : (
@@ -174,21 +174,21 @@ export default function MessageThread({ conversationId, onBack }) {
                 </Button>
               </div>
             ) : null}
-            {!messages.length ? <p className="py-10 text-center text-sm text-muted-foreground">No messages yet. Say hello 👋</p> : null}
+            {!messages.length ? <p className="py-10 text-center text-sm text-muted-foreground">No messages yet</p> : null}
             {messages.map((m, idx) => {
               const showDay = idx === 0 || dayLabel(messages[idx - 1].createdAt) !== dayLabel(m.createdAt);
               return (
                 <Fragment key={m.id}>
                   {showDay ? (
                     <div className="flex justify-center py-1">
-                      <span className="rounded-full bg-secondary px-3 py-0.5 text-[11px] font-medium text-muted-foreground">{dayLabel(m.createdAt)}</span>
+                      <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">{dayLabel(m.createdAt)}</span>
                     </div>
                   ) : null}
                   <MessageBubble message={m} mine={m.senderId === user.id} read={new Date(m.createdAt).getTime() <= peerLastReadAt} onDelete={setToDelete} onMediaLoad={onMediaLoad} />
                 </Fragment>
               );
             })}
-            {isTyping ? <p className="text-xs italic text-muted-foreground">{peer?.name} is typing…</p> : null}
+            {isTyping ? <p className="text-xs text-muted-foreground">{peer?.name} is typing…</p> : null}
           </>
         )}
       </div>
@@ -201,7 +201,7 @@ export default function MessageThread({ conversationId, onBack }) {
 
       {dragging ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-primary bg-card/90 text-primary">
-          <UploadCloud className="h-10 w-10" />
+          <UploadCloud className="h-8 w-8" />
           <p className="font-medium">Drop files to attach</p>
         </div>
       ) : null}
@@ -210,7 +210,7 @@ export default function MessageThread({ conversationId, onBack }) {
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
         title="Delete this message?"
-        description="It will be removed for both of you."
+        description="It will be removed for both of you"
         confirmLabel="Delete"
         loading={deleteMutation.isPending}
         onConfirm={() => deleteMutation.mutate(toDelete.id)}

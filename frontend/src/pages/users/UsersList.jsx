@@ -12,7 +12,6 @@ import SearchInput from "@/components/common/SearchInput";
 import StatusBadge from "@/components/common/StatusBadge";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -103,24 +102,24 @@ export default function UsersList() {
       header: "Staff member",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9">
+          <Avatar className="h-8 w-8">
             <AvatarFallback>{initials(row.name)}</AvatarFallback>
           </Avatar>
-          <div>
-            <p className="font-medium text-foreground">{row.name}</p>
-            <p className="text-xs text-muted-foreground">{row.email}</p>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-foreground">{row.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{row.email}</p>
           </div>
         </div>
       ),
     },
     { key: "role", header: "Role", render: (row) => <StatusBadge value={row.role?.code} colorMap={ROLE_COLORS} /> },
-    { key: "qualification", header: "Qualification", render: (row) => row.qualification || "—" },
-    { key: "employeeCode", header: "Staff no.", render: (row) => row.employeeCode || "—" },
-    { key: "lastLogin", header: "Last login", render: (row) => formatDateTime(row.lastLogin) },
+    { key: "qualification", className: "hidden lg:table-cell", header: "Qualification", render: (row) => row.qualification || "—" },
+    { key: "employeeCode", className: "hidden xl:table-cell font-mono text-xs", header: "Staff no.", render: (row) => row.employeeCode || "—" },
+    { key: "lastLogin", className: "hidden md:table-cell whitespace-nowrap tabular-nums", header: "Last login", render: (row) => formatDateTime(row.lastLogin) },
     {
       key: "isActive",
       header: "Status",
-      render: (row) => <Badge variant={row.isActive ? "success" : "secondary"}>{row.isActive ? "Active" : "Inactive"}</Badge>,
+      render: (row) => <StatusBadge value={row.isActive ? "ACTIVE" : "INACTIVE"} colorMap={{ ACTIVE: "bg-success", INACTIVE: "bg-muted-foreground/50" }} />,
     },
     {
       key: "actions",
@@ -141,12 +140,12 @@ export default function UsersList() {
             )}
             {can(MODULES.USERS, "delete") &&
               (row.isActive ? (
-                <Button variant="ghost" size="icon" title="Deactivate" onClick={() => setDeactivateTarget(row)}>
-                  <UserX className="h-4 w-4 text-destructive" />
+                <Button variant="dangerGhost" size="icon" title="Deactivate" aria-label={`Deactivate ${row.name}`} onClick={() => setDeactivateTarget(row)}>
+                  <UserX className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button variant="ghost" size="icon" title="Reactivate" onClick={() => reactivateMutation.mutate(row.id)}>
-                  <UserCheck className="h-4 w-4 text-success" />
+                <Button variant="ghost" size="icon" title="Reactivate" aria-label={`Reactivate ${row.name}`} onClick={() => reactivateMutation.mutate(row.id)}>
+                  <UserCheck className="h-4 w-4" />
                 </Button>
               ))}
           </div>
@@ -158,7 +157,7 @@ export default function UsersList() {
     <div>
       <PageHeader
         title="Staff"
-        description="Coordinators, supervisors and student therapists of your institute."
+        description="Coordinators, supervisors and student therapists of your institute"
         actions={
           can(MODULES.USERS, "create") && (
             <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
@@ -168,10 +167,10 @@ export default function UsersList() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, email, staff no…" />
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search name, email or staff no." className="col-span-2" />
         <Select value={filters.roleCode} onValueChange={(v) => setFilter("roleCode", v)}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue placeholder="All roles" />
           </SelectTrigger>
           <SelectContent>
@@ -182,7 +181,7 @@ export default function UsersList() {
           </SelectContent>
         </Select>
         <Select value={filters.isActive} onValueChange={(v) => setFilter("isActive", v)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue placeholder="Any status" />
           </SelectTrigger>
           <SelectContent>

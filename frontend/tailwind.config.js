@@ -11,6 +11,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -54,6 +55,7 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        info: "hsl(var(--info))",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -61,18 +63,17 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgb(15 76 72 / 0.05), 0 6px 18px -8px rgb(15 76 72 / 0.12)",
+        card: "0 1px 2px 0 rgb(16 24 32 / 0.04)",
+        pop: "0 8px 24px -6px rgb(16 24 32 / 0.16), 0 2px 6px -2px rgb(16 24 32 / 0.08)",
       },
       keyframes: {
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
-        wave: { "0%, 100%": { transform: "scaleY(0.35)" }, "50%": { transform: "scaleY(1)" } },
         grow: { from: { transform: "scaleY(0)" }, to: { transform: "scaleY(1)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        wave: "wave 1.4s ease-in-out infinite",
         grow: "grow 700ms cubic-bezier(.2,.8,.2,1) both",
       },
     },

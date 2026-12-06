@@ -1,27 +1,22 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export default function KpiCard({ icon: Icon, label, value, sub, tone = "primary", className, onClick }) {
-  const tones = {
-    primary: "bg-primary/10 text-primary",
-    accent: "bg-accent/15 text-accent",
-    success: "bg-success/10 text-success",
-    warning: "bg-warning/15 text-warning",
-  };
+// A stat: label, figure, optional context line. Clickable stats are real buttons (keyboard + focus ring).
+// `icon` and `tone` are still accepted from existing callers but not drawn: the number is the content.
+export default function KpiCard({ label, value, sub, className, onClick }) {
+  const Comp = onClick ? "button" : "div";
   return (
-    <Card onClick={onClick} role={onClick ? "button" : undefined} className={cn("overflow-hidden transition-shadow", onClick && "cursor-pointer hover:shadow-md", className)}>
-      <CardContent className="flex items-start justify-between p-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-foreground">{value}</p>
-          {sub ? <p className="mt-1 text-xs text-muted-foreground">{sub}</p> : null}
-        </div>
-        {Icon ? (
-          <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl", tones[tone] || tones.primary)}>
-            <Icon className="h-5 w-5" />
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+    <Comp
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "flex w-full flex-col items-start rounded-xl border border-border bg-card p-4 text-left sm:p-5 shadow-card",
+        onClick && "transition-colors hover:border-muted-foreground/30 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
+    >
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="mt-2 text-2xl font-semibold sm:text-[28px] leading-none tabular-nums text-foreground">{value ?? 0}</span>
+      {sub ? <span className="mt-2 text-xs text-muted-foreground">{sub}</span> : null}
+    </Comp>
   );
 }

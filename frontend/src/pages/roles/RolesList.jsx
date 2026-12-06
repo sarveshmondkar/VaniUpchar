@@ -59,7 +59,7 @@ export default function RolesList() {
   });
 
   if (isLoading) return <Loader />;
-  if (isError) return <EmptyState title="Couldn't load roles" description="Refresh the page or try again later." />;
+  if (isError) return <EmptyState title="Couldn't load roles" description="Refresh the page or try again later" />;
 
   return (
     <div>
@@ -86,21 +86,21 @@ export default function RolesList() {
               <Card key={role.id}>
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2">
-                    <p className="text-lg font-semibold text-primary">{role.name}</p>
+                    <p className="text-base font-semibold">{role.name}</p>
                     {role.isSystem && <Badge variant="outline">System</Badge>}
                   </div>
-                  <p className="text-xs text-muted-foreground">Rank {role.rank} · Code: {role.code}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Rank {role.rank} · <span className="font-mono">{role.code}</span></p>
                   <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <UsersIcon className="h-3.5 w-3.5" /> {role._count?.users ?? 0} member(s)
+                    <UsersIcon className="h-3.5 w-3.5" /> {role._count?.users ?? 0} {(role._count?.users ?? 0) === 1 ? "member" : "members"}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{role.rank === 0 ? "Full access to every module" : `Access to ${granted} module(s)`}</p>
-                  <div className="mt-4 flex gap-2">
+                  <p className="mt-1 text-xs text-muted-foreground">{role.rank === 0 ? "Full access to every module" : `Access to ${granted} ${granted === 1 ? "module" : "modules"}`}</p>
+                  <div className="mt-4 flex gap-2 border-t border-border pt-4">
                     <Button size="sm" variant="outline" onClick={() => setPermRoleId(role.id)}>
                       <ShieldCheck className="h-3.5 w-3.5" /> {editable ? "Permissions" : "View permissions"}
                     </Button>
                     {can(MODULES.ROLES, "delete") && !role.isSystem && canManageRole(role) && (
-                      <Button size="sm" variant="ghost" aria-label={`Delete ${role.name}`} onClick={() => setDeleteTarget(role)}>
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      <Button size="sm" variant="dangerGhost" aria-label={`Delete ${role.name}`} onClick={() => setDeleteTarget(role)}>
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     )}
                   </div>
@@ -132,11 +132,11 @@ export default function RolesList() {
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="roleName">Role name *</Label>
+              <Label htmlFor="roleName">Role name <span className="text-destructive">*</span></Label>
               <Input id="roleName" required minLength={2} maxLength={100} value={newRole.name} onChange={(e) => setNewRole((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Clinical Intern" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="roleCode">Code * (UPPER_SNAKE_CASE)</Label>
+              <Label htmlFor="roleCode">Code <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">(UPPER_SNAKE_CASE)</span></Label>
               <Input
                 id="roleCode"
                 required

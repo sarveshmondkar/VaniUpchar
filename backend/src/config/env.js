@@ -63,6 +63,15 @@ export const env = {
     maxUploadMb: Number(process.env.CHAT_MAX_UPLOAD_MB) || 10,
   },
 
+  // Email through Resend (https://resend.com). With RESEND_API_KEY set, institute sign-ups must verify their email.
+  // EMAIL_FROM must use a domain verified in Resend; onboarding@resend.dev only delivers to your own Resend account address.
+  email: {
+    resendApiKey: process.env.RESEND_API_KEY || "",
+    from: process.env.EMAIL_FROM || "VaniUpchar <onboarding@resend.dev>",
+    // Where links in emails point: the web app's address.
+    appUrl: (process.env.APP_URL || process.env.CORS_ORIGIN || "http://localhost:5173").replace(/\/$/, ""),
+  },
+
   // Set S3_BUCKET to keep uploads in an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO) instead of CHAT_UPLOAD_DIR.
   storage: {
     s3: {

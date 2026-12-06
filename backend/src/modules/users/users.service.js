@@ -70,7 +70,8 @@ export async function createUser(instituteId, actingUser, payload) {
 
   const { password, ...rest } = payload;
   const created = await prisma.user.create({
-    data: { instituteId, ...rest, password: await bcrypt.hash(password, 10), mustChangePassword: true },
+    // The admin entered this address, so it counts as verified; the person sets their own password at first sign-in.
+    data: { instituteId, ...rest, password: await bcrypt.hash(password, 10), mustChangePassword: true, emailVerifiedAt: new Date() },
     select: USER_SELECT,
   });
 

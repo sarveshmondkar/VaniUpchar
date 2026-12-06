@@ -43,13 +43,13 @@ export default function PatientsList() {
   });
 
   const columns = [
-    { key: "patientCode", header: "Code", render: (row) => <span className="font-mono text-xs font-semibold text-primary">{row.patientCode}</span> },
+    { key: "patientCode", header: "Code", render: (row) => <span className="file-ref">{row.patientCode}</span> },
     {
       key: "name",
       header: "Patient",
       render: (row) => (
         <div>
-          <p className="font-medium text-foreground">{row.name}</p>
+          <p className="whitespace-nowrap font-medium text-foreground">{row.name}</p>
           <p className="text-xs text-muted-foreground">
             {[calcAge(row.dateOfBirth), row.gender ? titleCase(row.gender) : null].filter(Boolean).join(" · ") || "—"}
           </p>
@@ -58,6 +58,7 @@ export default function PatientsList() {
     },
     {
       key: "guardian",
+      className: "hidden md:table-cell",
       header: "Guardian / contact",
       render: (row) => (
         <div>
@@ -66,9 +67,9 @@ export default function PatientsList() {
         </div>
       ),
     },
-    { key: "city", header: "City", render: (row) => row.city || "—" },
-    { key: "cases", header: "Cases", render: (row) => row._count?.cases ?? 0 },
-    { key: "createdAt", header: "Registered", render: (row) => formatDate(row.createdAt) },
+    { key: "city", className: "hidden lg:table-cell", header: "City", render: (row) => row.city || "—" },
+    { key: "cases", className: "hidden sm:table-cell tabular-nums", header: "Cases", render: (row) => row._count?.cases ?? 0 },
+    { key: "createdAt", className: "hidden lg:table-cell whitespace-nowrap tabular-nums", header: "Registered", render: (row) => formatDate(row.createdAt) },
     {
       key: "actions",
       header: "",
@@ -81,8 +82,8 @@ export default function PatientsList() {
             </Button>
           )}
           {can(MODULES.PATIENTS, "delete") && (
-            <Button variant="ghost" size="icon" aria-label={`Delete ${row.name}`} onClick={() => setDeleteTarget(row)}>
-              <Trash2 className="h-4 w-4 text-destructive" />
+            <Button variant="dangerGhost" size="icon" aria-label={`Delete ${row.name}`} onClick={() => setDeleteTarget(row)}>
+              <Trash2 className="h-4 w-4" />
             </Button>
           )}
         </div>
@@ -94,7 +95,7 @@ export default function PatientsList() {
     <div>
       <PageHeader
         title="Patients"
-        description="Registry of patients attending speech-language therapy."
+        description="Registry of patients attending speech-language therapy"
         actions={
           can(MODULES.PATIENTS, "create") && (
             <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
@@ -104,10 +105,10 @@ export default function PatientsList() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, code, phone…" />
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, code, phone…" className="col-span-2" />
         <Select value={filters.gender} onValueChange={(v) => setFilter("gender", v)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue placeholder="All genders" />
           </SelectTrigger>
           <SelectContent>

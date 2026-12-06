@@ -1,3 +1,4 @@
+import { Check, Repeat } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const HOUR_PX = 48;
@@ -5,10 +6,10 @@ const SNAP = 15; // minutes
 const minutesOf = (d) => d.getHours() * 60 + d.getMinutes();
 const fmtTime = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 const STATUS_CLASS = {
-  SCHEDULED: "border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-100",
-  COMPLETED: "border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-100",
-  MISSED: "border-rose-500 bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-100",
-  CANCELLED: "border-slate-400 bg-slate-100 text-slate-600 line-through dark:bg-slate-500/20 dark:text-slate-300",
+  SCHEDULED: "border-info bg-info/10 text-foreground",
+  COMPLETED: "border-success bg-success/10 text-foreground",
+  MISSED: "border-destructive bg-destructive/10 text-foreground",
+  CANCELLED: "border-muted-foreground/40 bg-muted text-muted-foreground line-through",
 };
 
 // Side-by-side lanes for visits that overlap in time (e.g. several therapists on one day).
@@ -45,13 +46,14 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-card scrollbar-thin">
       <div className="min-w-[760px]">
         <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border text-xs">
           <div />
           {days.map((d) => (
-            <div key={d.toISOString()} className={cn("px-2 py-2 text-center font-semibold", d.toDateString() === now.toDateString() && "text-primary")}>
-              {d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+            <div key={d.toISOString()} className={cn("border-l border-border px-2 py-2 text-center", d.toDateString() === now.toDateString() ? "font-medium text-primary" : "text-muted-foreground")}>
+              {d.toLocaleDateString("en-IN", { weekday: "short" })}{" "}
+              <span className={cn("tabular-nums", d.toDateString() === now.toDateString() ? "text-primary" : "text-foreground")}>{d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
             </div>
           ))}
         </div>
@@ -59,7 +61,7 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
         <div className="grid grid-cols-[56px_repeat(7,1fr)]">
           <div className="relative" style={{ height }}>
             {Array.from({ length: endHour - startHour }, (_, i) => (
-              <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] text-muted-foreground" style={{ top: i * HOUR_PX }}>
+              <span key={i} className="absolute right-2 -translate-y-1/2 font-mono text-[10px] text-muted-foreground" style={{ top: i * HOUR_PX }}>
                 {i === 0 ? "" : `${(startHour + i) % 12 || 12} ${startHour + i < 12 ? "am" : "pm"}`}
               </span>
             ))}
@@ -78,7 +80,7 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
               {hours
                 .filter((h) => h.weekday === day.getDay())
                 .map((h) => (
-                  <div key={h.id ?? `${h.weekday}-${h.startMinute}`} className="pointer-events-none absolute inset-x-0 bg-emerald-500/10" style={{ top: top(h.startMinute), height: top(h.endMinute) - top(h.startMinute) }} />
+                  <div key={h.id ?? `${h.weekday}-${h.startMinute}`} className="pointer-events-none absolute inset-x-0 bg-primary/[0.05]" style={{ top: top(h.startMinute), height: top(h.endMinute) - top(h.startMinute) }} />
                 ))}
 
               {withLanes(byDay[di]).map(({ a, start, lane, lanes }) => (
@@ -87,7 +89,7 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
                   type="button"
                   onClick={() => onOpen(a)}
                   aria-label={`${fmtTime(a.scheduledAt)}, ${a.case.patient.name}, ${a.arrivedAt && a.status === "SCHEDULED" ? "arrived" : a.status.toLowerCase()}`}
-                  className={cn("absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:shadow-md", STATUS_CLASS[a.status])}
+                  className={cn("absolute overflow-hidden rounded border-l-[3px] px-1.5 py-0.5 text-left text-[11px] leading-tight transition-shadow hover:z-10 hover:shadow-pop focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", STATUS_CLASS[a.status])}
                   style={{
                     top: top(start) + 1,
                     height: Math.max(18, (a.durationMinutes / 60) * HOUR_PX - 2),
@@ -95,9 +97,9 @@ export default function WeekGrid({ days, appointments, hours = [], canBook, onSl
                     width: `calc(${100 / lanes}% - 4px)`,
                   }}
                 >
-                  <span className="font-semibold">{fmtTime(a.scheduledAt)}</span> {a.case.patient.name}
-                  {a.seriesId ? <span title="Weekly series"> ↻</span> : null}
-                  {a.arrivedAt && a.status === "SCHEDULED" ? <span title="Arrived" className="ml-1 font-bold text-emerald-600 dark:text-emerald-300">✓</span> : null}
+                  <span className="font-medium tabular-nums">{fmtTime(a.scheduledAt)}</span> {a.case.patient.name}
+                  {a.seriesId ? <Repeat className="ml-1 inline h-3 w-3 opacity-70" aria-label="Weekly series" /> : null}
+                  {a.arrivedAt && a.status === "SCHEDULED" ? <Check className="ml-1 inline h-3 w-3 text-success" aria-label="Arrived" /> : null}
                 </button>
               ))}
             </div>

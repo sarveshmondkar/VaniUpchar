@@ -1,56 +1,48 @@
 import { Link, Outlet } from "react-router-dom";
-import { AudioLines } from "lucide-react";
+import BrandMark from "@/components/layout/BrandMark";
 
-// Decorative speech-wave bars (pure CSS animation).
-const BARS = [28, 54, 36, 78, 48, 92, 60, 40, 72, 30, 56, 44];
+// A spoken phrase drawn as a static waveform: quiet bars with one stressed syllable in coral.
+const WAVE = [6, 10, 16, 12, 22, 30, 18, 26, 38, 30, 20, 12, 8, 14, 24, 34, 46, 40, 28, 18, 10, 6, 12, 20, 16, 10, 6, 4];
+const STRESS = new Set([15, 16, 17]);
+
+function Waveform() {
+  return (
+    <svg viewBox={`0 0 ${WAVE.length * 10} 60`} className="h-16 w-full max-w-sm" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+      {WAVE.map((h, i) => (
+        <rect key={i} x={i * 10} y={30 - h / 2} width="4" height={h} rx="2" className={STRESS.has(i) ? "fill-[hsl(12_85%_64%)]" : "fill-white/50"} />
+      ))}
+    </svg>
+  );
+}
 
 export default function AuthLayout() {
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <div className="auth-backdrop hidden w-1/2 flex-col justify-between p-12 text-primary-foreground lg:flex">
-        <Link to="/" className="flex w-fit items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-            <AudioLines className="h-6 w-6" />
-          </div>
-          <div>
-            <p className="text-2xl font-extrabold tracking-tight text-white">VaniUpchar</p>
-            <p className="text-xs font-medium text-white/70">वाणी उपचार · Speech-Language Therapy</p>
-          </div>
+      <aside className="hidden w-[44%] max-w-[640px] flex-col justify-between bg-[hsl(182_45%_14%)] p-12 lg:flex">
+        <Link to="/" className="w-fit rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+          <BrandMark inverted />
         </Link>
 
         <div className="max-w-md">
-          <div className="mb-8 flex h-24 items-end gap-1.5" aria-hidden="true">
-            {BARS.map((h, i) => (
-              <span
-                key={i}
-                className="w-2.5 origin-bottom animate-wave rounded-full bg-white/80"
-                style={{ height: `${h}%`, animationDelay: `${i * 0.12}s`, background: i % 5 === 3 ? "hsl(12 88% 64%)" : undefined }}
-              />
-            ))}
-          </div>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white">
-            Every session documented. Every plan reviewed.
-          </h1>
-          <p className="mt-4 text-white/75">
-            From case allocation to supervisor evaluation and clinical rating — one workspace that keeps student therapists and
-            supervisors in step, so patients get prompt care.
+          <Waveform />
+          <h1 className="mt-8 text-[32px] font-semibold leading-[1.15] text-white">Every session documented. Every plan reviewed.</h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-white/70">
+            From case allocation to supervisor evaluation and clinical rating, one workspace keeps student therapists and supervisors in step, so
+            patients get prompt care.
           </p>
         </div>
 
-        <p className="text-xs text-white/50">Smart India Hackathon 2024 · Ministry of Social Justice and Empowerment · PS 1714</p>
-      </div>
+        <p className="text-xs text-white/45">Smart India Hackathon 2024 · Ministry of Social Justice and Empowerment · PS 1714</p>
+      </aside>
 
-      <div className="flex w-full flex-col items-center justify-center p-6 lg:w-1/2">
-        <Link to="/" className="mb-8 flex items-center gap-2 lg:hidden">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <AudioLines className="h-5 w-5" />
-          </div>
-          <p className="text-xl font-extrabold tracking-tight text-primary">VaniUpchar</p>
+      <main className="flex w-full flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
+        <Link to="/" className="mb-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
+          <BrandMark />
         </Link>
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-[400px]">
           <Outlet />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

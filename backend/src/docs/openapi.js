@@ -1,7 +1,7 @@
 import { env } from "../config/env.js";
 import { zodToSchema, zodToQueryParameters } from "./zodToOpenApi.js";
 
-import { registerInstituteSchema, loginSchema, changePasswordSchema } from "../modules/auth/auth.validation.js";
+import { registerInstituteSchema, loginSchema, changePasswordSchema, verifyEmailSchema, resendVerificationSchema, forgotPasswordSchema, resetPasswordSchema as resetPasswordByLinkSchema } from "../modules/auth/auth.validation.js";
 import { listUsersQuerySchema, createUserSchema, updateUserSchema, resetPasswordSchema } from "../modules/users/users.validation.js";
 import { listPatientsQuerySchema, createPatientSchema, updatePatientSchema } from "../modules/patients/patient.validation.js";
 import {
@@ -53,8 +53,12 @@ const errRef = (name) => ({ $ref: `#/components/responses/${name}` });
 // ------------------------------------------------------------------
 const ENDPOINTS = [
   // ---- Auth
-  ["post", "/auth/register", "Auth", "Register an institute and its admin", { open: true, status: 201, body: registerInstituteSchema, access: "Public. Creates the institute, seeds the 4 roles and logs the admin in (sets cookies)." }],
-  ["post", "/auth/login", "Auth", "Log in", { open: true, body: loginSchema, access: "Public. Sets the HttpOnly access + refresh cookies." }],
+  ["post", "/auth/register", "Auth", "Register an institute and its admin", { open: true, status: 201, body: registerInstituteSchema, access: "Public. Creates the institute and seeds the 4 roles. With email verification on (RESEND_API_KEY set) it returns `{ verificationRequired, email, emailSent }` and emails a confirmation link; otherwise it logs the admin in (sets cookies)." }],
+  ["post", "/auth/verify-email", "Auth", "Confirm an email address", { open: true, body: verifyEmailSchema, access: "Public. The token from the emailed link; single use, valid 24 hours." }],
+  ["post", "/auth/forgot-password", "Auth", "Email a password reset link", { open: true, body: forgotPasswordSchema, access: "Public, rate-limited. Same answer whether or not the account exists. 503 when email isn't set up (no RESEND_API_KEY)." }],
+  ["post", "/auth/reset-password", "Auth", "Set a new password from the emailed link", { open: true, body: resetPasswordByLinkSchema, access: "Public. Single-use token, valid 1 hour. Signs the person out everywhere." }],
+  ["post", "/auth/resend-verification", "Auth", "Email a new confirmation link", { open: true, body: resendVerificationSchema, access: "Public, rate-limited. Same answer whether or not the account exists." }],
+  ["post", "/auth/login", "Auth", "Log in", { open: true, body: loginSchema, access: "Public. Sets the HttpOnly access + refresh cookies. 403 with `details.code: EMAIL_NOT_VERIFIED` until a new institute's admin confirms their email." }],
   ["post", "/auth/refresh", "Auth", "Refresh the session", { open: true, access: "Uses the refresh cookie (no body). Rotates both cookies." }],
   ["post", "/auth/logout", "Auth", "Log out", { open: true, access: "Clears the auth cookies." }],
   ["get", "/auth/me", "Auth", "Current user with role and permissions", {}],

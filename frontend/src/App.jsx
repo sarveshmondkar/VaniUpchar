@@ -30,6 +30,8 @@ import UsersList from "@/pages/users/UsersList";
 import AuditLogsList from "@/pages/audit/AuditLogsList";
 import NotificationsPage from "@/pages/notifications/NotificationsPage";
 import ProfilePage from "@/pages/settings/ProfilePage";
+import VerifyEmail from "@/pages/auth/EmailVerification";
+import { ForgotPassword, ResetPassword } from "@/pages/auth/PasswordReset";
 import InstituteRulesPage from "@/pages/settings/InstituteRulesPage";
 import NotFound from "@/pages/NotFound";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -53,6 +55,9 @@ export default function App() {
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>

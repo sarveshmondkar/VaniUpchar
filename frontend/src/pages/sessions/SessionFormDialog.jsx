@@ -106,16 +106,16 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{readOnly ? `Session #${session?.sessionNumber}` : isEdit ? `Edit session #${session.sessionNumber}` : "Log therapy session"}</DialogTitle>
           <DialogDescription>
             {readOnly ? "Session record." : "Sessions can be logged once the supervisor has approved the therapy plan. Only completed sessions count towards the next progress report."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="case-picker">Case *</Label>
+        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="case-picker">Case <span className="text-destructive">*</span></Label>
             <CasePicker id="case-picker"
               value={form.caseId}
               label={caseName}
@@ -128,7 +128,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="sessionDate">Session date *</Label>
+            <Label htmlFor="sessionDate">Session date <span className="text-destructive">*</span></Label>
             <Input id="sessionDate" type="date" required max={today()} disabled={readOnly} value={form.sessionDate} onChange={(e) => update("sessionDate", e.target.value)} />
           </div>
           <div className="space-y-1.5">
@@ -136,7 +136,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
             <Input id="durationMinutes" type="number" min={5} max={240} disabled={readOnly} value={form.durationMinutes} onChange={(e) => update("durationMinutes", e.target.value)} />
           </div>
           {!isEdit && (
-            <div className="col-span-2 space-y-1.5">
+            <div className="sm:col-span-2 space-y-1.5">
               <Label htmlFor="session-status">Outcome</Label>
               <Select value={form.status} onValueChange={(v) => update("status", v)}>
                 <SelectTrigger id="session-status"><SelectValue /></SelectTrigger>
@@ -147,16 +147,16 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
             </div>
           )}
           {showMeasures && (
-            <div className="col-span-2 space-y-2 rounded-xl border border-border p-3">
+            <div className="sm:col-span-2 space-y-2 rounded-lg border border-border p-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Goal data</p>
+                <p className="text-xs font-medium text-muted-foreground">Goal data</p>
                 <p className="text-xs text-muted-foreground">Leave trials empty for goals not worked on in this session.</p>
               </div>
               {goals.map((g, i) => {
                 const m = measures[g.id] || {};
                 const accuracy = m.trials > 0 && m.correct !== "" ? Math.round((Number(m.correct) / Number(m.trials)) * 100) : null;
                 return (
-                  <div key={g.id} className="grid grid-cols-2 items-end gap-2 rounded-lg bg-secondary/30 p-2 sm:grid-cols-12">
+                  <div key={g.id} className="grid grid-cols-2 items-end gap-2 rounded-lg bg-muted/50 p-2 sm:grid-cols-12">
                     <p className="col-span-2 text-sm sm:col-span-12">
                       <span className="font-medium">Goal {i + 1}:</span> {g.description}
                       {g.targetPercent != null ? <span className="text-muted-foreground"> (target {g.targetPercent}%)</span> : null}
@@ -185,11 +185,11 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
               })}
             </div>
           )}
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="activitiesDone">Activities done *</Label>
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="activitiesDone">Activities done <span className="text-destructive">*</span></Label>
             <Textarea id="activitiesDone" required minLength={3} rows={3} disabled={readOnly} value={form.activitiesDone} onChange={(e) => update("activitiesDone", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="observations">Observations</Label>
             <Textarea id="observations" rows={2} disabled={readOnly} value={form.observations} onChange={(e) => update("observations", e.target.value)} />
           </div>
@@ -201,7 +201,7 @@ export default function SessionFormDialog({ open, onOpenChange, session, caseId,
             <Label htmlFor="homeAssignment">Home assignment</Label>
             <Textarea id="homeAssignment" rows={2} disabled={readOnly} value={form.homeAssignment} onChange={(e) => update("homeAssignment", e.target.value)} />
           </div>
-          <DialogFooter className="col-span-2 mt-2">
+          <DialogFooter className="sm:col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{readOnly ? "Close" : "Cancel"}</Button>
             {!readOnly && <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : isEdit ? "Save changes" : "Log session"}</Button>}
           </DialogFooter>

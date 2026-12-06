@@ -26,20 +26,20 @@ export default function GoalProgressChart({ goal }) {
         {[0, 25, 50, 75, 100].map((pct) => (
           <g key={pct}>
             <line x1={x0} x2={x1} y1={yOf(pct)} y2={yOf(pct)} className="stroke-border" strokeWidth="1" />
-            <text x={x0 - 6} y={yOf(pct) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{pct}%</text>
+            <text x={x0 - 6} y={yOf(pct) + 4} textAnchor="end" className="fill-muted-foreground font-mono text-[10px]">{pct}%</text>
           </g>
         ))}
 
         {baselinePercent != null && (
           <g>
-            <line x1={x0} x2={x1} y1={yOf(baselinePercent)} y2={yOf(baselinePercent)} className="stroke-muted-foreground" strokeWidth="1.5" strokeDasharray="4 4" />
+            <line x1={x0} x2={x1} y1={yOf(baselinePercent)} y2={yOf(baselinePercent)} className="stroke-muted-foreground/60" strokeWidth="1.5" strokeDasharray="4 4" />
             <text x={x1} y={yOf(baselinePercent) - 4} textAnchor="end" className="fill-muted-foreground text-[10px]">Baseline {baselinePercent}%</text>
           </g>
         )}
         {targetPercent != null && (
           <g>
-            <line x1={x0} x2={x1} y1={yOf(targetPercent)} y2={yOf(targetPercent)} className="stroke-emerald-600" strokeWidth="1.5" strokeDasharray="6 3" />
-            <text x={x1} y={yOf(targetPercent) - 4} textAnchor="end" className="fill-emerald-700 text-[10px] dark:fill-emerald-400">Target {targetPercent}%</text>
+            <line x1={x0} x2={x1} y1={yOf(targetPercent)} y2={yOf(targetPercent)} className="stroke-success" strokeWidth="1.5" strokeDasharray="6 3" />
+            <text x={x1} y={yOf(targetPercent) - 4} textAnchor="end" className="fill-success text-[10px]">Target {targetPercent}%</text>
           </g>
         )}
 
@@ -48,16 +48,16 @@ export default function GoalProgressChart({ goal }) {
         )}
         {points.map((p, i) => (
           <g key={p.sessionNumber}>
-            <circle cx={xOf(i)} cy={yOf(p.accuracy)} r="4" className="fill-primary">
+            <circle cx={xOf(i)} cy={yOf(p.accuracy)} r="4" className="fill-card stroke-primary" strokeWidth="2">
               <title>{`Session ${p.sessionNumber} (${formatDate(p.sessionDate)}): ${p.correct}/${p.trials} = ${p.accuracy}%`}</title>
             </circle>
-            <text x={xOf(i)} y={H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px]">#{p.sessionNumber}</text>
+            <text x={xOf(i)} y={H - 10} textAnchor="middle" className="fill-muted-foreground font-mono text-[10px]">#{p.sessionNumber}</text>
           </g>
         ))}
       </svg>
       <figcaption className="mt-1 text-xs text-muted-foreground">
         {summary}
-        {metTarget ? <span className="font-medium text-emerald-700 dark:text-emerald-400"> · target reached</span> : null}
+        {metTarget ? <span className="font-medium text-success"> · target reached</span> : null}
       </figcaption>
     </figure>
   );

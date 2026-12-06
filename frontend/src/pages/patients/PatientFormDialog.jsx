@@ -73,9 +73,9 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
           <DialogTitle>{isEdit ? "Edit patient" : "Register patient"}</DialogTitle>
           <DialogDescription>{isEdit ? "Update this patient's details." : "A patient code (PT-0001…) is generated automatically."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="name">Full name *</Label>
+        <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="name">Full name <span className="text-destructive">*</span></Label>
             <Input id="name" required minLength={2} value={form.name} onChange={(e) => update("name", e.target.value)} />
           </div>
           <div className="space-y-1.5">
@@ -115,7 +115,7 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
             <Label htmlFor="preferredLanguage">Preferred language</Label>
             <Input id="preferredLanguage" list="dl-language" placeholder="e.g. Marathi" value={form.preferredLanguage} onChange={(e) => update("preferredLanguage", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="addressLine">Address</Label>
             <Input id="addressLine" value={form.addressLine} onChange={(e) => update("addressLine", e.target.value)} />
           </div>
@@ -127,11 +127,11 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
             <Label htmlFor="referredBy">Referred by</Label>
             <Input id="referredBy" list="dl-referral" value={form.referredBy} onChange={(e) => update("referredBy", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" rows={3} value={form.notes} onChange={(e) => update("notes", e.target.value)} />
           </div>
-          <p className="col-span-2 mt-2 border-t border-border pt-4 text-sm font-semibold">Clinical background</p>
+          <p className="sm:col-span-2 mt-2 border-t border-border pt-4 text-sm font-semibold">Clinical background</p>
           <div className="space-y-1.5">
             <Label htmlFor="hearingStatus">Hearing</Label>
             <Select value={form.hearingStatus || undefined} onValueChange={(v) => update("hearingStatus", v)}>
@@ -141,26 +141,26 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
               </SelectContent>
             </Select>
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="precautions">Precautions</Label>
             <Textarea id="precautions" rows={2} maxLength={2000} placeholder="Allergies, seizures, swallowing risk, behaviour support…" value={form.precautions} onChange={(e) => update("precautions", e.target.value)} />
             <p className="text-xs text-muted-foreground">Shown at the top of every case for this patient.</p>
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="medicalHistory">Medical history</Label>
             <Textarea id="medicalHistory" rows={2} maxLength={5000} placeholder="Conditions, surgeries, medication, ENT or neurology findings" value={form.medicalHistory} onChange={(e) => update("medicalHistory", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="developmentalHistory">Developmental history</Label>
             <Textarea id="developmentalHistory" rows={2} maxLength={5000} placeholder="Birth history, milestones, speech and language onset" value={form.developmentalHistory} onChange={(e) => update("developmentalHistory", e.target.value)} />
           </div>
-          <div className="col-span-2 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="consentGivenBy">Consent given by</Label>
             <Input id="consentGivenBy" maxLength={150} placeholder="Name of the patient or guardian who consented" value={form.consentGivenBy} onChange={(e) => update("consentGivenBy", e.target.value)} />
             <p className="text-xs text-muted-foreground">Fill in once consent to therapy and to keeping these records has been given. The date is recorded automatically; clear it if consent is withdrawn.</p>
           </div>
           {duplicates ? (
-            <div role="alert" className="col-span-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+            <div role="alert" className="sm:col-span-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
               <p className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 text-warning" /> This patient may already be registered
               </p>
@@ -179,7 +179,7 @@ export default function PatientFormDialog({ open, onOpenChange, patient, onSaved
               <p className="mt-2 text-muted-foreground">Open the existing record instead, or register anyway if this is a different person.</p>
             </div>
           ) : null}
-          <DialogFooter className="col-span-2 mt-2">
+          <DialogFooter className="sm:col-span-2 mt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

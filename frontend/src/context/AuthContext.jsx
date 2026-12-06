@@ -28,10 +28,11 @@ export function AuthProvider({ children }) {
     return data.data.user;
   }
 
+  // Signs the new admin in, or returns { verificationRequired, email, emailSent } when the email must be confirmed first.
   async function registerInstitute(payload) {
     const { data } = await api.post("/auth/register", payload);
-    setUser(data.data.user);
-    return data.data.user;
+    if (data.data.user) setUser(data.data.user);
+    return data.data;
   }
 
   async function logout() {

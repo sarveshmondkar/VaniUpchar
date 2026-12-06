@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Gavel, Pencil, Send } from "lucide-react";
+import { Download, Gavel, Pencil, Send } from "lucide-react";
 import { reportsApi } from "@/api/reports.api";
 import { extractErrorMessage } from "@/lib/apiClient";
 import { usePermission } from "@/hooks/usePermission";
@@ -62,7 +62,7 @@ export default function ReportDetail() {
   });
 
   if (isLoading) return <Loader />;
-  if (isError || !report) return <EmptyState title="Report not found" description="You may not have access to it." />;
+  if (isError || !report) return <EmptyState title="Report not found" description="You may not have access to it" />;
 
   const isCaseTherapist = user?.id === report.case?.therapistId;
   const canReview = isAdmin || (isSupervisor && user?.id === report.case?.supervisorId);
@@ -70,15 +70,19 @@ export default function ReportDetail() {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-2 -ml-2 print:hidden" onClick={() => navigate(-1)}>
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Button>
       <PageHeader
+        back={{ onClick: () => navigate(-1), label: "Back" }}
         title={`Progress report #${report.reportNumber}`}
-        description={`${report.case?.caseNumber} · ${report.case?.patient?.name} · sessions ${report.fromSession}–${report.toSession}`}
+        meta={
+          <>
+            <Link to={`/cases/${report.caseId}`} className="file-ref">{report.case?.caseNumber}</Link>
+            <span>{report.case?.patient?.name}</span>
+            <span className="tabular-nums">Sessions {report.fromSession}–{report.toSession}</span>
+            <StatusBadge value={report.status} colorMap={REPORT_STATUS_COLORS} />
+          </>
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <StatusBadge value={report.status} colorMap={REPORT_STATUS_COLORS} />
             <Button variant="outline" onClick={printReport}><Download className="h-4 w-4" /> Download PDF</Button>
             {isCaseTherapist && editable && (
               <>
@@ -94,9 +98,9 @@ export default function ReportDetail() {
       />
 
       {report.supervisorRemarks ? (
-        <Card className="mb-4 border-warning/40 bg-warning/10">
+        <Card className="mb-4 border-warning/30 bg-warning/5 shadow-none">
           <CardContent className="p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-warning-foreground">Supervisor remarks · {report.reviewedBy?.name}</p>
+            <p className="text-sm font-medium text-warning">Supervisor remarks · {report.reviewedBy?.name}</p>
             <div className="mt-1"><RichText>{report.supervisorRemarks}</RichText></div>
           </CardContent>
         </Card>
@@ -114,7 +118,7 @@ export default function ReportDetail() {
           <CardHeader><CardTitle>Details</CardTitle></CardHeader>
           <CardContent>
             <DetailGrid className="sm:grid-cols-1 lg:grid-cols-1">
-              <Detail label="Case"><Link to={`/cases/${report.caseId}`} className="font-mono text-primary hover:underline">{report.case?.caseNumber}</Link></Detail>
+              <Detail label="Case"><Link to={`/cases/${report.caseId}`} className="file-ref">{report.case?.caseNumber}</Link></Detail>
               <Detail label="Status">{titleCase(report.status)}</Detail>
               <Detail label="Patient">{report.case?.patient ? `${report.case.patient.name} (${report.case.patient.patientCode})` : null}</Detail>
               <Detail label="Attendance">
@@ -160,7 +164,7 @@ export default function ReportDetail() {
                 {report.goalOutcomes.map((g, i) => (
                   <TableRow key={g.goalId}>
                     <TableCell className="min-w-[16rem]">
-                      <span className="font-medium">{i + 1}.</span> {g.description}
+                      <span className="mr-1 font-mono text-xs text-muted-foreground">G{i + 1}</span> {g.description}
                       {g.measurementMethod ? <p className="text-xs text-muted-foreground">{g.measurementMethod}</p> : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{pctText(g.baselinePercent)}</TableCell>
@@ -169,7 +173,7 @@ export default function ReportDetail() {
                     <TableCell className="text-right font-semibold tabular-nums">{pctText(g.latestAccuracy)}</TableCell>
                     <TableCell className="text-right tabular-nums">{pctText(g.averageAccuracy)}</TableCell>
                     <TableCell className="text-right tabular-nums">{g.sessionsMeasured}</TableCell>
-                    <TableCell>{g.targetMet === null ? "—" : g.targetMet ? "Yes" : "Not yet"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{g.targetMet === null ? "—" : g.targetMet ? <span className="text-success">Met</span> : "Not yet"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -196,8 +200,8 @@ export default function ReportDetail() {
             <TableBody>
               {report.sessions?.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="font-semibold text-primary">#{s.sessionNumber}</TableCell>
-                  <TableCell>{formatDate(s.sessionDate)}</TableCell>
+                  <TableCell className="font-mono tabular-nums">#{s.sessionNumber}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(s.sessionDate)}</TableCell>
                   <TableCell><StatusBadge value={s.status} colorMap={SESSION_STATUS_COLORS} /></TableCell>
                   <TableCell className="max-w-xs"><span className="line-clamp-2">{s.activitiesDone}</span></TableCell>
                   <TableCell className="max-w-xs"><span className="line-clamp-2 text-muted-foreground">{s.observations || "—"}</span></TableCell>
