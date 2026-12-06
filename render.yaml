@@ -35,6 +35,13 @@ services:
         value: "true"
       - key: DEMO_SEED_PASSWORD
         sync: false
+      # Email verification for new institutes (Resend). EMAIL_FROM must use a domain verified in Resend.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: APP_URL
+        value: https://vaniupchar-web.onrender.com
       - key: S3_BUCKET
         sync: false
       - key: S3_ENDPOINT

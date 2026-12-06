@@ -3,6 +3,8 @@ import prisma from "../../config/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { recordAudit } from "../../utils/auditLogger.js";
 import { notifyUsers } from "../../utils/notify.js";
+import { emailEnabled, sendEmail, appointmentReminderEmail } from "../../utils/email.js";
+import { env } from "../../config/env.js";
 import { scopeForUser, findScopedCase } from "../../utils/caseAccess.js";
 import { CASE_STATUS, CLOSED_CASE_STATUSES } from "../../constants/statuses.js";
 import { THERAPIST_ROLE_CODE } from "../../constants/roles.js";
@@ -244,7 +246,7 @@ export async function markMissed(instituteId, actingUser, id) {
   return updated;
 }
 
-const clinicDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIME_ZONE }).format(new Date(d)); // YYYY-MM-DD
+export const clinicDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIME_ZONE }).format(new Date(d)); // YYYY-MM-DD
 
 // Front-desk check-in: the patient for today's visit has arrived. The therapist is told straight away.
 export async function markArrived(instituteId, actingUser, id) {
@@ -277,7 +279,7 @@ export async function sendDueReminders(now = new Date()) {
       scheduledAt: { gt: now, lte: new Date(now.getTime() + DAY) },
       case: { deletedAt: null, status: { notIn: CLOSED_CASE_STATUSES } },
     },
-    include: INCLUDE,
+    include: { ...INCLUDE, therapist: { select: { name: true, email: true, isActive: true } } },
     take: 200,
   });
   let sent = 0;
@@ -292,6 +294,25 @@ export async function sendDueReminders(now = new Date()) {
       message: `${a.case.patient.name} on ${formatWhen(a.scheduledAt)}`,
       link: "/appointments",
     });
+    // Also by email when Resend is set up. A failed email is logged; the in-app reminder has already gone out.
+    if (emailEnabled() && a.therapist.isActive) {
+      try {
+        await sendEmail({
+          to: a.therapist.email,
+          ...appointmentReminderEmail({
+            name: a.therapist.name,
+            patientName: a.case.patient.name,
+            caseNumber: a.case.caseNumber,
+            when: formatWhen(a.scheduledAt),
+            durationMinutes: a.durationMinutes,
+            link: `${env.email.appUrl}/#/appointments`,
+          }),
+          idempotencyKey: `appointment-reminder/${a.id}/${new Date(a.scheduledAt).getTime()}`, // once per visit time
+        });
+      } catch (err) {
+        console.error(`[email] reminder for appointment ${a.id} failed:`, err.message); // eslint-disable-line no-console
+      }
+    }
     sent++;
   }
   return sent;

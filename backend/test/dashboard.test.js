@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import prisma from "../src/config/prisma.js";
 import { createInstitute, expectOk } from "./helpers.js";
+import { clinicDay } from "../src/modules/appointments/appointment.service.js";
 
 describe("dashboard charts data", () => {
   let t, other, caseId;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicDay(new Date()); // dashboard weeks follow clinic time
 
   beforeAll(async () => {
     [t, other] = await Promise.all([createInstitute("dash"), createInstitute("dash-other")]);
@@ -40,5 +42,17 @@ describe("dashboard charts data", () => {
     expect(o.intake.at(-1).count).toBe(0);
     expect(o.activity.at(-1)).toMatchObject({ COMPLETED: 0, MISSED: 0 });
     expect(o.upcoming).toEqual([]);
+  });
+
+  it("counts a case created just after midnight clinic time in the new month", async () => {
+    const before = (await expectOk(await t.coordinator.agent.get("/api/dashboard"), "before")).intake;
+    const patient = await expectOk(await t.coordinator.agent.post("/api/patients").send({ name: "Midnight Patient" }), "patient");
+    const c = await expectOk(await t.coordinator.agent.post("/api/cases").send({ patientId: patient.id, chiefComplaint: "Lisp" }), "case");
+    // 00:30 on the 1st in India is still the previous month in UTC (18:00 the day before).
+    await prisma.case.update({ where: { id: c.id }, data: { createdAt: new Date(`${today.slice(0, 7)}-01T00:30:00+05:30`) } });
+
+    const after = (await expectOk(await t.coordinator.agent.get("/api/dashboard"), "after")).intake;
+    expect(after.at(-1).count).toBe(before.at(-1).count + 1);
+    expect(after.at(-2).count).toBe(before.at(-2).count);
   });
 });

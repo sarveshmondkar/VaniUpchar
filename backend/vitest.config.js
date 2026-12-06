@@ -19,7 +19,8 @@ export default defineConfig({
   test: {
     environment: "node",
     globalSetup: "./test/globalSetup.js",
-    env: { NODE_ENV: "test", DATABASE_URL: databaseUrl, CHAT_UPLOAD_DIR: join(tmpdir(), "vaniupchar-test-uploads") },
+    // RESEND_API_KEY is blanked so tests never send real email with a developer's key; the email test sets a fake one.
+    env: { NODE_ENV: "test", DATABASE_URL: databaseUrl, CHAT_UPLOAD_DIR: join(tmpdir(), "vaniupchar-test-uploads"), RESEND_API_KEY: "" },
     // Files share one database; each file creates its own institutes, so they only need to run one at a time.
     fileParallelism: false,
     testTimeout: 30000,

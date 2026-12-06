@@ -25,6 +25,10 @@ async function bootstrap() {
   server.listen(env.port, () => {
     // eslint-disable-next-line no-console
     console.log(`VaniUpchar backend listening on port ${env.port} [${env.nodeEnv}]`);
+    if (env.nodeEnv === "production" && !env.email.resendApiKey) {
+      // eslint-disable-next-line no-console
+      console.warn("[email] RESEND_API_KEY is not set: new institutes are not asked to verify their email.");
+    }
   });
 }
 

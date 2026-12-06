@@ -32,8 +32,30 @@ function clearAuthCookies(res) {
 
 export const register = asyncHandler(async (req, res) => {
   const result = await authService.registerInstitute(req.body);
+  if (result.verificationRequired) {
+    const { verificationRequired, email, emailSent } = result;
+    return sendCreated(res, "Institute created. Confirm your email to sign in.", { verificationRequired, email, emailSent });
+  }
   setAuthCookies(res, result);
   sendCreated(res, "Institute and admin account created successfully", { user: result.user });
+});
+
+export const verifyEmail = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: "Email confirmed. You can sign in now.", data: await authService.verifyEmail(req.body) });
+});
+
+export const resendVerification = asyncHandler(async (req, res) => {
+  await authService.resendVerification(req.body);
+  sendSuccess(res, { message: "If that account is waiting to be confirmed, a new link is on its way." });
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  await authService.forgotPassword(req.body);
+  sendSuccess(res, { message: "If an account uses that email, a reset link is on its way." });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: "Password changed. Sign in with your new password.", data: await authService.resetPassword(req.body) });
 });
 
 export const login = asyncHandler(async (req, res) => {
